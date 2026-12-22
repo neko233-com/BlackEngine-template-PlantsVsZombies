@@ -1,0 +1,139 @@
+import fs;
+import "PngLoad.wang" as pngload;
+import "Ink.wang" as ink;
+@Version("1")
+
+pub class Sheet {
+    frames: List<int64>; // indices into Store.pics
+}
+
+// Explicit cache passed to controllers and renderers. Wang AOT does not keep
+// lazy mutable globals, so every asset lookup receives this Store. Drawing is
+// done through Store methods so no borrowed picture ever escapes the cache.
+pub class Store {
+    pics: List<ink.Picture>;
+    picKeys: Map<string,int32>;
+    sheets: List<Sheet>;
+    sheetKeys: Map<string,int32>;
+
+    fn Index(path: string) -> int32 {
+        if (self.picKeys.Has(path)) { return self.picKeys.Get(path); }
+        let img=pngload.Load(path);
+        let pic=new ink.Picture {w:img.w,h:img.h,rgba:img.rgba};
+        self.pics.Push(pic);
+        let id=(self.pics.Len()-1) as int32;
+        self.picKeys.Set(path,id);
+        return id;
+    }
+
+    fn SheetIndex(key: string,dir: string,prefix: string) -> int32 {
+        if (self.sheetKeys.Has(key)) { return self.sheetKeys.Get(key); }
+        let frames: List<int64> = List.New();
+        var i: int64=0;
+        while (true) {
+            let path=dir+"/"+prefix+"_{i}.png";
+            if (!fs.exists(path)) { break; }
+            frames.Push(self.Index(path) as int64);
+            i+=1;
+            if (i>256) { Panic("Too many frames: "+dir+"/"+prefix); }
+        }
+        if (frames.Len()==0) { Panic("No frames: "+dir+"/"+prefix); }
+        self.sheets.Push(new Sheet {frames:frames});
+        let id=(self.sheets.Len()-1) as int32;
+        self.sheetKeys.Set(key,id);
+        return id;
+    }
+
+    pub fn ScreenPath(name: string) -> string { return "assets/art/Screen/"+name+".png"; }
+    pub fn BackgroundPath(name: string) -> string { return "assets/art/Backgrounds/"+name+".png"; }
+    pub fn CardPath(plantName: string) -> string { return "assets/art/Cards/Card"+plantName+".png"; }
+    pub fn PlantKey(name: string,anim: string,prefix: string) -> string { return "plant:"+name+":"+anim+":"+prefix; }
+    pub fn ZombieKey(folder: string,anim: string) -> string { return "zombie:"+folder+":"+anim; }
+    pub fn BulletKey(anim: string) -> string { return "bullet:"+anim; }
+
+    pub fn Draw(c: ink.Canvas,path: string,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+        let pic=self.pics.Get(self.Index(path));
+        c.BlitResize(pic,0,0,pic.w,pic.h,dx,dy,dw,dh,alpha);
+    }
+
+    pub fn DrawOpaqueCrop(c: ink.Canvas,path: string,sx: int64,sy: int64,dx: int64,dy: int64,dw: int64,dh: int64) {
+        let pic=self.pics.Get(self.Index(path));
+        c.BlitOpaqueCrop(pic,sx,sy,dx,dy,dw,dh);
+    }
+
+    pub fn DrawCrop(c: ink.Canvas,path: string,sx: int64,sy: int64,sw: int64,sh: int64,
+                    dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+        let pic=self.pics.Get(self.Index(path));
+        c.BlitResize(pic,sx,sy,sw,sh,dx,dy,dw,dh,alpha);
+    }
+
+    pub fn PlantDir(name: string,anim: string) -> string {
+        return "assets/art/Plants/"+name+"/"+anim;
+    }
+
+    pub fn ZombieDir(folder: string,anim: string) -> string {
+        return "assets/art/Zombies/"+folder+"/"+anim;
+    }
+
+    pub fn BulletDir(anim: string) -> string {
+        return "assets/art/Bullets/"+anim;
+    }
+
+    pub fn FrameWidth(key: string,dir: string,prefix: string,frame: int64) -> int64 {
+        let sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
+        let frames=sheet.frames;
+        let idx=frame%(frames.Len() as int64);
+        return self.pics.Get(frames.Get(idx as int32) as int32).w;
+    }
+
+    pub fn FrameHeight(key: string,dir: string,prefix: string,frame: int64) -> int64 {
+        let sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
+        let frames=sheet.frames;
+        let idx=frame%(frames.Len() as int64);
+        return self.pics.Get(frames.Get(idx as int32) as int32).h;
+    }
+
+    pub fn DrawFrame(c: ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
+                     sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+        let sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
+        let frames=sheet.frames;
+        let idx=frame%(frames.Len() as int64);
+        let pic=self.pics.Get(frames.Get(idx as int32) as int32);
+        var width=sw;
+        if (width==0) { width=pic.w; }
+        var height=sh;
+        if (height==0) { height=pic.h; }
+        c.BlitResize(pic,sx,sy,width,height,dx,dy,dw,dh,alpha);
+    }
+
+    pub fn FrameCount(key: string,dir: string,prefix: string) -> int64 {
+        let sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
+        return sheet.frames.Len() as int64;
+    }
+
+    pub fn DrawFrameFlip(c: ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
+                         sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+        let sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
+        let frames=sheet.frames;
+        let idx=frame%(frames.Len() as int64);
+        let pic=self.pics.Get(frames.Get(idx as int32) as int32);
+        var width=sw;
+        if (width==0) { width=pic.w; }
+        var height=sh;
+        if (height==0) { height=pic.h; }
+        c.BlitResizeFlipX(pic,sx,sy,width,height,dx,dy,dw,dh,alpha);
+    }
+
+    pub fn Verify(path: string) -> int64 {
+        let id=self.Index(path);
+        return self.pics.Get(id).w*self.pics.Get(id).h;
+    }
+}
+
+pub fn New() -> Store {
+    let pics: List<ink.Picture> = List.New();
+    let picKeys: Map<string,int32> = Map.New();
+    let sheets: List<Sheet> = List.New();
+    let sheetKeys: Map<string,int32> = Map.New();
+    return new Store {pics:pics,picKeys:picKeys,sheets:sheets,sheetKeys:sheetKeys};
+}

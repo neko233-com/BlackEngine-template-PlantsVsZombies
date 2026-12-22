@@ -1,0 +1,64 @@
+import "../src/Locale.wang" as loc;
+import "../src/Letters.wang" as letters;
+
+@Version("1")
+
+fn Keys() -> string {
+    return "title adventure littleGame options help exit returnGame restart mainMenu nextLevel continue volume chooserTitle startBattle level menu hugeWave victory defeat readyNext awardTitle awardSilver awardGold awardAll awardAdventure trophyInfo trophyEmpty audioOff helpText howTo level1 level2 level3 level4 level5 level6 level7 level8 level9 level10 level11 level12 level13 bowling bowlingHint conveyor conveyorHint sun zombie wave";
+}
+
+@Test
+fn SystemCultures() {
+    Assert(loc.Resolve("zh") == "zh-Hans");
+    Assert(loc.Resolve("zh-CN") == "zh-Hans");
+    Assert(loc.Resolve("zh-SG") == "zh-Hans");
+    Assert(loc.Resolve(" zh_hans ") == "zh-Hans");
+    Assert(loc.Resolve("zh-TW") == "zh-Hant");
+    Assert(loc.Resolve("ZH_hk") == "zh-Hant");
+    Assert(loc.Resolve("zh-MO") == "zh-Hant");
+    Assert(loc.Resolve("zh-Hant") == "zh-Hant");
+    Assert(loc.Resolve("zh-Hant-CN") == "zh-Hant");
+    Assert(loc.Resolve("zh-Hans-TW") == "zh-Hans");
+}
+
+@Test
+fn Fallbacks() {
+    Assert(loc.Resolve("en-US") == "en");
+    Assert(loc.Resolve("es-ES") == "en");
+    Assert(loc.Resolve("zho") == "en");
+    Assert(loc.Resolve("") == "en");
+    Assert(loc.Text(loc.Resolve("zh-CN"),"title") == "植物大战僵尸");
+    Assert(loc.Text(loc.Resolve("zh-TW"),"title") == "植物大戰殭屍");
+    Assert(loc.Text(loc.Resolve("fr"),"title") == "Plants vs. Zombies");
+    Assert(loc.Text("en","missing") == "missing");
+}
+
+@Test
+fn TranslationCoverage() {
+    let keys=Keys().Split(" ");
+    Assert(keys.Len() == 50);
+    var i: int32 = 0;
+    while (i < keys.Len()) {
+        let key=keys.Get(i);
+        let hans=loc.Text("zh-Hans",key);
+        let hant=loc.Text("zh-Hant",key);
+        let en=loc.Text("en",key);
+        Assert(hans != "" && hans != key);
+        Assert(hant != "" && hant != key);
+        Assert(en != "" && en != key);
+        i += 1;
+    }
+}
+
+@Test
+fn BakedGlyphsCoverAllText() {
+    let f=letters.Load();
+    let all=letters.Alphabet().Split("");
+    var i: int32 = 0;
+    while (i < all.Len()) {
+        let ch=all.Get(i);
+        Assert(f.Width(ch,20) > 0);
+        i += 1;
+    }
+    Assert(f.Width("植物大战僵尸",30) == 180);
+}

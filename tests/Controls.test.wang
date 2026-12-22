@@ -1,77 +1,94 @@
 import "../src/Controls.wang" as play;
-import "../src/World.wang" as world;
+import "../src/Data.wang" as d;
+import "../src/World.wang" as w;
 
 @Version("1")
 
-@Test
-fn BoardEdgesAndRefund() {
-    let b = play.New();
-    let initial = world.Hash(b.state);
-    b.Pointer(108,107,true);
-    b.Pointer(589,107,true);
-    b.Pointer(139,75,true);
-    b.Pointer(139,324,true);
-    b.Pointer(139,107,false);
-    Assert(world.Hash(b.state) == initial);
-    b.Pointer(109,76,true);
-    Assert(b.state.pearls == 150 && b.state.cells.Get(0).kind == 1);
-    b.Pointer(109,76,true);
-    Assert(b.state.pearls == 150);
-    b.Key(53);
-    b.Pointer(139,107,true);
-    Assert(b.state.pearls == 175 && b.state.cells.Get(0).kind == 0);
-    b.Key(50);
-    b.Pointer(588,323,true);
-    Assert(b.state.cells.Get(31).kind == 2);
+fn SelectTen(s: play.Session) {
+    var k: int64=0;
+    while (k<10) {
+        let row=k/8;
+        let col=k%8;
+        s.Pointer(22+col*53+10,122+row*69+45,true,false);
+        k += 1;
+    }
+    Assert(s.selected.Len()==10);
 }
 
 @Test
-fn PhaseTransitions() {
-    let b = play.New();
-    b.Tick();
-    Assert(b.state.tick == 0);
-    b.Pointer(580,340,true);
-    b.Tick();
-    Assert(b.state.tick == 1);
-    b.Key(80);
-    let frozen = world.Hash(b.state);
-    b.Pointer(139,107,true);
-    b.Tick();
-    Assert(world.Hash(b.state) == frozen);
-    b.Key(32);
-    b.Tick();
-    Assert(b.state.tick == 2);
-    b.Key(82);
-    Assert(b.state.tick == 0 && b.ready && !b.paused);
-    b.Key(32);
-    Assert(!b.ready);
-    b.state.result = 2;
-    b.Pointer(139,107,true);
-    Assert(b.state.pearls == 200);
-    b.Pointer(320,215,true);
-    Assert(b.state.result == 0 && b.ready);
+fn MenuToChooseAndHelp() {
+    let s=play.New("zh-CN");
+    Assert(s.scene==play.SCENE_MENU);
+    s.Pointer(653,520,true,false);
+    Assert(s.scene==play.SCENE_HELP);
+    s.Pointer(343,505,true,false);
+    Assert(s.scene==play.SCENE_MENU);
+    s.Pointer(560,500,true,false);
+    Assert(s.optionOpen);
+    s.Pointer(300,470,true,false);
+    Assert(!s.optionOpen);
+    s.Pointer(400,100,true,false);
+    var i: int64=0;
+    while (i<165) { s.Tick(); i += 1; }
+    Assert(s.scene==play.SCENE_CHOOSE);
 }
 
 @Test
-fn CardHoverAndMouseOnlySession() {
-    let b = play.New();
-    b.Pointer(207,26,false);
-    Assert(b.card == 2 && b.tool == 1);
-    b.Pointer(207,26,true);
-    b.Pointer(139,107,true);
-    Assert(b.tool == 2 && b.state.pearls == 160);
-    b.Pointer(445,25,true);
-    b.Pointer(139,107,true);
-    Assert(b.tool == 5 && b.state.pearls == 180);
-    b.Pointer(590,345,true);
-    b.Tick();
-    b.Pointer(590,345,true);
-    b.Tick();
-    Assert(b.paused && b.state.tick == 1);
-    b.Pointer(320,210,true);
-    Assert(!b.paused);
-    b.state.Step(3000);
-    Assert(b.state.result == 2);
-    b.Pointer(320,210,true);
-    Assert(b.ready && b.tool == 1 && b.state.pearls == 200 && b.state.lives == 3);
+fn ChooseCardsAndStart() {
+    let s=play.New("en");
+    s.Pointer(400,100,true,false);
+    var i: int64=0;
+    while (i<165) { s.Tick(); i += 1; }
+    SelectTen(s);
+    s.Pointer(200,560,true,false);
+    Assert(s.scene==play.SCENE_PLAY);
+    Assert(s.state.selected.Len()==10);
+    Assert(s.state.sun==150);
+}
+
+@Test
+fn PlayPointerAndPause() {
+    let s=play.New("en");
+    s.StartChoose(1);
+    SelectTen(s);
+    s.StartPlay();
+    s.Pointer(100,30,true,false);
+    Assert(s.dragCard==0);
+    s.Pointer(75,330,true,false);
+    Assert(s.state.plants.Get(0).kind==d.PEASHOOTER);
+    Assert(s.state.sun==50);
+    s.Pointer(151,30,true,false);
+    Assert(s.dragCard==1);
+    s.Pointer(155,330,true,false);
+    Assert(s.state.plants.Get(1).kind==d.SUNFLOWER);
+    s.state.sun = 500;
+    s.Pointer(195,30,true,false);
+    Assert(s.dragCard==2);
+    s.Pointer(200,300,false,false);
+    Assert(s.hoverX==200 && s.hoverY==300 && s.dragCard==2);
+    s.Pointer(200,300,true,false);
+    Assert(s.state.plants.Get(2).kind==d.CHERRYBOMB);
+    s.Pointer(720,15,true,false);
+    Assert(s.pauseOpen);
+    let hash=s.state.Hash();
+    s.Tick();
+    Assert(s.state.Hash()==hash);
+    s.Pointer(300,470,true,false);
+    Assert(!s.pauseOpen);
+    s.Tick();
+    Assert(s.state.tick==1);
+}
+
+@Test
+fn GameOverFreeze() {
+    let s=play.New("en");
+    s.StartChoose(1);
+    SelectTen(s);
+    s.StartPlay();
+    s.state.Step(30000);
+    Assert(s.state.result==2);
+    s.Tick();
+    Assert(s.scene==play.SCENE_LOSE);
+    s.Pointer(100,540,true,false);
+    Assert(s.scene==play.SCENE_CHOOSE);
 }

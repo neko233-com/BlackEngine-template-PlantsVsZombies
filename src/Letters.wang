@@ -1,28 +1,67 @@
+import fs;
+import "Locale.wang" as loc;
 @Version("1")
 
-// Hand-lettered 5x7 capitals, row masks 0..31 in base 32.
-let Alphabet: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-/%.";
-let Data: string =
-    "EHHVHHH" + "UHHUHHU" + "FGGGGGF" + "UHHHHHU" + "VGGUGGV" +
-    "VGGUGGG" + "FGGJHHF" + "HHHVHHH" + "E44444E" + "71111HE" +
-    "HIKOKIH" + "GGGGGGV" + "HRLLHHH" + "HPNLJHH" + "EHHHHHE" +
-    "UHHUGGG" + "EHHHLID" + "UHHUKIH" + "FGGE11U" + "V444444" +
-    "HHHHHHE" + "HHHHHA4" + "HHHLLLA" + "HHA4AHH" + "HHA4444" + "V1248GV" +
-    "EHJLPHE" + "4C4444E" + "EH1248V" + "U11611U" + "26AIV22" +
-    "VGGU11U" + "EGGUHHE" + "V112488" + "EHHEHHE" + "EHHF11E" +
-    "004V400" + "000V000" + "112448G" + "PH248HJ" + "00000CC";
+fn Keys() -> string {
+    return "title adventure littleGame options help exit returnGame restart mainMenu nextLevel continue volume chooserTitle startBattle level menu hugeWave victory defeat readyNext awardTitle awardSilver awardGold awardAll awardAdventure trophyInfo trophyEmpty audioOff helpText howTo level1 level2 level3 level4 level5 level6 level7 level8 level9 level10 level11 level12 level13 bowling bowlingHint conveyor conveyorHint sun zombie wave";
+}
 
-pub fn Atlas() -> bytes {
-    let rows = Bytes.New(128*7);
-    let alphabet = Alphabet.AsBytes();
-    let data = Data.AsBytes();
-    Assert(data.Len() == alphabet.Len()*7);
+pub fn Alphabet() -> string {
+    let keys = Keys().Split(" ");
+    let languages = "zh-Hans zh-Hant en".Split(" ");
+    var out = " 0123456789:/+-%()!?,.'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    var k: int32 = 0;
+    while (k < languages.Len()) {
+        var j: int32 = 0;
+        while (j < keys.Len()) {
+            let line = loc.Text(languages.Get(k),keys.Get(j)).Split("");
+            var i: int32 = 0;
+            while (i < line.Len()) {
+                let ch = line.Get(i);
+                if (out.IndexOf(ch) < 0) { out = out+ch; }
+                i += 1;
+            }
+            j += 1;
+        }
+        k += 1;
+    }
+    return out;
+}
+
+pub class Font {
+    mask: bytes;
+    ids: Map<string,int32>;
+
+    pub fn Index(ch: string) -> int32 {
+        if (!self.ids.Has(ch)) { Panic("Missing UI glyph: "+ch); }
+        return self.ids.Get(ch);
+    }
+
+    pub fn Advance(id: int32,size: int64) -> int64 {
+        return ((self.mask[id*5185] as int64)*size+28)/56;
+    }
+
+    pub fn Width(s: string,size: int64) -> int64 {
+        let chars = s.Split("");
+        var total: int64 = 0;
+        var i: int32 = 0;
+        while (i < chars.Len()) {
+            total += self.Advance(self.Index(chars.Get(i)),size);
+            i += 1;
+        }
+        return total;
+    }
+}
+
+pub fn Load() -> Font {
+    let mask = fs.read_byte_buf("assets/type/Garden.mask");
+    let chars = fs.read_text("assets/type/Garden.txt").Split("");
+    Assert(mask.Len() == chars.Len()*5185);
+    let ids: Map<string,int32> = Map.New();
     var i: int32 = 0;
-    while (i < data.Len()) {
-        var mask = (data[i] as int32)-48;
-        if (mask > 9) { mask -= 7; }
-        rows[(alphabet[i/7] as int32)*7+i%7] = mask;
+    while (i < chars.Len()) {
+        ids.Set(chars.Get(i),i);
         i += 1;
     }
-    return rows;
+    return new Font {mask:mask,ids:ids};
 }

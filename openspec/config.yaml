@@ -1,4 +1,5 @@
 schema: spec-driven
 context: |
-  Tidewatch is an independent BlackEngine project. Keep the simulation
-  deterministic at 30 Hz. Validate headless before GPU smoke tests.
+  PlantsVsZombies is an independent BlackEngine template that recreates the
+  upstream pypvz tower defense at its native 800x600 resolution and 50 Hz
+  deterministic simulation. Validate headless before GPU smoke tests.

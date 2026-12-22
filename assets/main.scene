@@ -3,10 +3,10 @@
   "camera":{"eye":[0,0,12],"target":[0,0,0],"fov":36},
   "sun":{"direction":[-0.4,-1,-0.7],"intensity":0.85,"ambient":0.35},
   "nodes":[
-    {"id":0,"name":"North","mesh":"cube","rgb":"78D6A3","position":[0,1.5,0],"scale":[8,0.9,0.25]},
-    {"id":1,"name":"Reef","mesh":"cube","rgb":"72CA99","position":[0,0.5,0],"scale":[8,0.9,0.25]},
-    {"id":2,"name":"Cove","mesh":"cube","rgb":"78D6A3","position":[0,-0.5,0],"scale":[8,0.9,0.25]},
-    {"id":3,"name":"South","mesh":"cube","rgb":"72CA99","position":[0,-1.5,0],"scale":[8,0.9,0.25]},
-    {"id":4,"name":"Harbor","mesh":"cube","rgb":"E4A659","position":[-4.5,0,0],"scale":[1,4,0.4]}
+    {"id":0,"name":"Lane0","mesh":"cube","rgb":"4CAF28","position":[0,2,0],"scale":[9,0.9,0.25]},
+    {"id":1,"name":"Lane1","mesh":"cube","rgb":"43A324","position":[0,1,0],"scale":[9,0.9,0.25]},
+    {"id":2,"name":"Lane2","mesh":"cube","rgb":"4CAF28","position":[0,0,0],"scale":[9,0.9,0.25]},
+    {"id":3,"name":"Lane3","mesh":"cube","rgb":"43A324","position":[0,-1,0],"scale":[9,0.9,0.25]},
+    {"id":4,"name":"Lane4","mesh":"cube","rgb":"4CAF28","position":[0,-2,0],"scale":[9,0.9,0.25]}
   ]
 }

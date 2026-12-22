@@ -1,0 +1,44 @@
+// Authoring only. Ship the antialiased masks, never a system font dependency.
+import "../../BlackEngine/src/ui/DynamicFont.wang" as typeface;
+import "../src/Letters.wang" as letters;
+import fs;
+@Version("1")
+
+fn main() {
+    let f = typeface.DynamicFontLoad("assets/type/DroidSansFallback.ttf");
+    Assert(typeface.DynamicFontValid(f));
+    let alphabet = letters.Alphabet();
+    let chars = alphabet.Split("");
+    let mask = Bytes.New(chars.Len()*5185);
+    var i: int32 = 0;
+    while (i < chars.Len()) {
+        let ch = chars.Get(i);
+        if (typeface.DynamicFontGlyphIndex(f,ch) == 0) { Panic("Missing glyph: "+ch); }
+        let bmp = typeface.DynamicFontBitmap(f,ch,56);
+        let base = i*5185;
+        mask[base] = typeface.DynamicFontAdvancePx(f,ch,56) as int32;
+        var y: int64 = 0;
+        var lit: int64 = 0;
+        while (y < bmp.height) {
+            let py = 53+bmp.offsetY+y;
+            var x: int64 = 0;
+            while (x < bmp.width) {
+                let px = 7+bmp.offsetX+x;
+                let a = bmp.pixels.Get((y*bmp.width+x) as int32);
+                if (a > 0) {
+                    Assert(px >= 0 && px < 72 && py >= 0 && py < 72);
+                    let index = (py*72+px) as int32;
+                    mask[base+1+index] = a as int32;
+                    lit += 1;
+                }
+                x += 1;
+            }
+            y += 1;
+        }
+        if (ch != " " && lit == 0) { Panic("Empty glyph: "+ch); }
+        i += 1;
+    }
+    fs.write_text("assets/type/Garden.txt",alphabet);
+    fs.write_byte_buf("assets/type/Garden.mask",mask);
+    Io.Println("glyphs={i}");
+}

@@ -1,295 +1,1729 @@
-// Tidewatch. One authoritative step is 1/30 s, all positions are integer pixels.
-// Entity slots and the row index are allocated once per match.
+import "Data.wang" as d;
 @Version("1")
 
-pub class Cell {
-    kind: int64; hp: int64; cooldown: int64;
+// One tick is 20 ms (50 Hz, matching pypvz at game rate 1). Every entity
+// slot is allocated once per level; no wall clock or random source is read.
+
+pub let IDLE: int64 = 0;
+pub let ATTACK: int64 = 1;
+pub let DIGEST: int64 = 2;
+pub let SLEEP: int64 = 3;
+pub let CHARGE: int64 = 4;
+pub let BOOM: int64 = 5;
+pub let CRY: int64 = 6;
+
+pub let WALK: int64 = 0;
+pub let ZATTACK: int64 = 1;
+pub let DIE: int64 = 2;
+pub let FREEZE: int64 = 3;
+pub let BOOMDIE: int64 = 4;
+pub let JUMP: int64 = 5;
+pub let RIPPAPER: int64 = 6;
+
+pub let B_PEA: int64 = 0;
+pub let B_ICE: int64 = 1;
+pub let B_FIRE: int64 = 2;
+pub let B_MUSHROOM: int64 = 3;
+pub let B_SEASHROOM: int64 = 4;
+pub let B_STAR: int64 = 5;
+pub let B_FUME: int64 = 6;
+
+pub let ARMOR_DEFAULT: int64 = 0;
+pub let ARMOR_COMMON: int64 = 1;
+pub let ARMOR_RANGE: int64 = 2;
+pub let ARMOR_ASH: int64 = 3;
+
+pub class Plant {
+    alive: bool;
+    kind: int64;
+    row: int64;
+    col: int64;
+    x: int64;
+    y: int64;
+    hp: int64;
+    timer: int64;
+    timer2: int64;
+    state: int64;
+    anim: int64;
+    frame: int64;
+    extra: int64;
+    armed: bool;
+    boomed: bool;
+    target: int64;
+    fn Edible() -> bool {
+    if (self.kind==d.GRAVE || self.kind==d.HOLE || self.kind==d.ICEFROZENPLOT || self.kind==d.SPIKEWEED) { return false; }
+    if (self.state==BOOM || (self.state==CHARGE && (self.kind==d.CHERRYBOMB || self.kind==d.JALAPENO ||
+        self.kind==d.ICESHROOM || self.kind==d.DOOMSHROOM || self.kind==d.POTATOMINE))) { return false; }
+    return true;
 }
 
-pub class Foe {
-    kind: int64; hp: int64; row: int64; x: int64; slow: int64; bite: int64;
 }
 
-pub class Shot {
-    kind: int64; hp: int64; row: int64; x: int64;
+pub class Zombie {
+    alive: bool;
+    kind: int64;
+    row: int64;
+    targetRow: int64;
+    x: int64;
+    y: int64;
+    hp: int64;
+    helmet: int64;
+    helmet2: int64;
+    state: int64;
+    folder: string;
+    anim: string;
+    frame: int64;
+    animTimer: int64;
+    interval: int64;
+    speed: int64;
+    moveAcc: int64;
+    attackTimer: int64;
+    slow: int64;
+    freeze: int64;
+    lostHead: bool;
+    hypno: bool;
+    swimming: bool;
+    jumping: bool;
+    jumped: bool;
+    jumpX: int64;
+    paperRip: bool;
+    boom: bool;
+    prey: int64;
+    fn ZombieWidth() -> int64 {
+    let w = d.ZombieCropW(self.anim);
+    if (w > 0) { return w; }
+    return 100;
+}
+
+    fn ZombieCenter() -> int64 {
+    return self.x + self.ZombieWidth()/2;
+}
+
+    fn SetZombieAnim(folder: string,anim: string,interval: int64) {
+    self.folder = folder;
+    self.anim = anim;
+    self.frame = 0;
+    self.animTimer = interval;
+    self.interval = interval;
+}
+
+    fn AdvanceAnim() {
+    self.animTimer -= 1;
+    if (self.animTimer <= 0) {
+        self.frame += 1;
+        if (self.frame > 32) { self.frame = 0; }
+        self.animTimer = self.interval;
+    }
+}
+
+    fn SetWalkAnim() {
+    var folder = d.ZombieFolder(self.kind);
+    var anim = "Zombie";
+    if (self.lostHead) { anim = "ZombieLostHead"; }
+    var interval: int64 = 8;
+    if (self.kind==d.Z_POLE && self.jumped) { anim = "PoleVaultingZombieWalkAfterJump"; }
+    else if (self.kind==d.Z_ZOMBONI) {
+        if (self.hp <= 496) { anim = "ZomboniDamaged2"; }
+        else if (self.hp <= 922) { anim = "ZomboniDamaged1"; }
+        else { anim = "Zomboni"; }
+    } else if (self.kind==d.Z_NEWSPAPER && self.paperRip) { anim = "NewspaperZombieNoPaper"; }
+    else if (self.kind==d.Z_FOOTBALL && self.helmet<=0) { anim = "FootballZombieLostHelmet"; }
+    else if (self.kind==d.Z_CONE && self.helmet<=0) { anim = "Zombie"; folder = "NormalZombie"; }
+    else if (self.kind==d.Z_BUCKET && self.helmet<=0) { anim = "Zombie"; folder = "NormalZombie"; }
+    else if (self.kind==d.Z_SCREENDOOR && self.helmet2<=0) { anim = "Zombie"; folder = "NormalZombie"; }
+    else if (self.kind==d.Z_DUCKY || self.kind==d.Z_CONE_DUCKY || self.kind==d.Z_BUCKET_DUCKY) {
+        if (self.swimming) { anim = folder+"Swim"; }
+    } else if (self.kind==d.Z_SNORKEL) {
+        if (self.swimming) { anim = "SnorkelZombieDive"; }
+        else { anim = "SnorkelZombie"; }
+        interval = 4;
+    }
+    if (self.kind==d.Z_CONE && self.helmet<=0) { folder = "NormalZombie"; }
+    if (self.kind==d.Z_BUCKET && self.helmet<=0) { folder = "NormalZombie"; }
+    if (self.kind==d.Z_SCREENDOOR && self.helmet2<=0) { folder = "NormalZombie"; }
+    if (self.kind==d.Z_NEWSPAPER && !self.paperRip && self.lostHead) { anim = "NewspaperZombieLostHead"; }
+    if (self.kind==d.Z_FOOTBALL && self.lostHead && self.helmet<=0) { anim = "FootballZombieLostHead"; }
+    if (self.kind==d.Z_POLE && self.lostHead) { anim = "PoleVaultingZombieLostHead"; }
+    if (self.kind==d.Z_FLAG && self.lostHead) { anim = "FlagZombieLostHead"; }
+    if (self.kind==d.Z_DUCKY && self.lostHead) { anim = "DuckyTubeZombieLostHead"; }
+    if (self.kind==d.Z_SNORKEL && self.lostHead) { anim = "SnorkelZombieLostHead"; }
+    if (self.kind==d.Z_NEWSPAPER && self.paperRip && self.lostHead) { anim = "NewspaperZombieLostHead"; }
+    if (self.speed >= 1800 && interval > 5) { interval = 5; }
+    self.SetZombieAnim(folder,anim,interval);
+}
+
+    fn SetAttackAnim() {
+    let folder = d.ZombieFolder(self.kind);
+    var anim = "ZombieAttack";
+    if (self.kind==d.Z_POLE && self.jumped) { anim = "PoleVaultingZombieAttack"; }
+    else if (self.kind==d.Z_NEWSPAPER && !self.paperRip) { anim = "NewspaperZombieAttack"; }
+    else if (self.kind==d.Z_FOOTBALL && self.helmet<=0) { anim = "FootballZombieLostHelmetAttack"; }
+    else if (self.kind==d.Z_CONE && self.helmet<=0) { anim = "ZombieAttack"; }
+    else if (self.kind==d.Z_BUCKET && self.helmet<=0) { anim = "ZombieAttack"; }
+    else if (self.kind==d.Z_SCREENDOOR && self.helmet2<=0) { anim = "ZombieAttack"; }
+    else if (self.kind==d.Z_DUCKY) { anim = "DuckyTubeZombieAttack"; }
+    else if (self.kind==d.Z_CONE_DUCKY && self.helmet>0) { anim = "ConeheadDuckyTubeZombieAttack"; }
+    else if (self.kind==d.Z_BUCKET_DUCKY && self.helmet>0) { anim = "BucketheadDuckyTubeZombieAttack"; }
+    else if (self.kind==d.Z_SNORKEL) { anim = "SnorkelZombieAttack"; }
+    else if (self.kind==d.Z_FLAG) { anim = "FlagZombieAttack"; }
+    else if (self.kind==d.Z_POLE) { anim = "PoleVaultingZombieAttack"; }
+    else if (self.kind==d.Z_CONE) { anim = "ConeheadZombieAttack"; }
+    else if (self.kind==d.Z_BUCKET) { anim = "BucketheadZombieAttack"; }
+    else if (self.kind==d.Z_SCREENDOOR) { anim = "ScreenDoorZombieAttack"; }
+    else if (self.kind==d.Z_FOOTBALL) { anim = "FootballZombieAttack"; }
+    else if (self.kind==d.Z_NEWSPAPER) { anim = "NewspaperZombieNoPaperAttack"; }
+    else if (self.kind==d.Z_CONE_DUCKY) { anim = "DuckyTubeZombieAttack"; }
+    else if (self.kind==d.Z_BUCKET_DUCKY) { anim = "DuckyTubeZombieAttack"; }
+    self.SetZombieAnim(folder,anim,5);
+}
+
+    fn SetDieAnim() {
+    var folder = d.ZombieFolder(self.kind);
+    var anim = "ZombieDie";
+    if (self.kind==d.Z_ZOMBONI) { anim = "ZomboniDie"; }
+    else if (self.kind==d.Z_DUCKY || self.kind==d.Z_CONE_DUCKY || self.kind==d.Z_BUCKET_DUCKY) {
+        folder = "DuckyTubeZombie";
+        anim = "DuckyTubeZombieDie";
+    } else if (self.kind==d.Z_NEWSPAPER) { anim = "NewspaperZombieDie"; }
+    else if (self.kind==d.Z_FOOTBALL) { anim = "FootballZombieDie"; }
+    else if (self.kind==d.Z_POLE) { anim = "PoleVaultingZombieDie"; }
+    else if (self.kind==d.Z_SNORKEL) { anim = "SnorkelZombieDie"; }
+    self.SetZombieAnim(folder,anim,3);
+}
+
+}
+
+pub class Bullet {
+    alive: bool;
+    kind: int64;
+    x: int64;
+    y: int64;
+    row: int64;
+    vx: int64;
+    vy: int64;
+    damage: int64;
+    effect: int64;
+    explosion: int64;
+    passed: int64;
+}
+
+pub class Sun {
+    alive: bool;
+    x: int64;
+    y: int64;
+    tx: int64;
+    ty: int64;
+    value: int64;
+    timer: int64;
+}
+
+pub class Car {
+    x: int64;
+    y: int64;
+    row: int64;
+    active: bool;
+    dead: bool;
+}
+
+pub class WaveSpec {
+    kind: int64;
+    row: int64;
 }
 
 pub class State {
-    tick: int64; pearls: int64; lives: int64; wave: int64; kills: int64; result: int64;
-    cells: List<Cell>; foes: List<Foe>; shots: List<Shot>;
-    spawned: int64;
-    // Scratch rebuilt after every movement pass.
-    farthest: List<int64>;
+    tick: int64;
+    sun: int64;
+    result: int64;
+    level: int64;
+    bg: int64;
+    rows: int64;
+    rng: int64;
+    waveNum: int64;
+    waveTime: int64;
+    waveZombies: int64;
+    spawnCursor: int64;
+    hugeWave: int64;
+    fallenSun: int64;
+    sunTimer: int64;
+    endBonus: bool;
+    selected: List<int64>;
+    cooldowns: List<int64>;
+    plants: List<Plant>;
+    zombies: List<Zombie>;
+    bullets: List<Bullet>;
+    suns: List<Sun>;
+    cars: List<Car>;
+    waves: List<WaveSpec>;
+    pub fn Rand() -> int64 {
+    self.rng = (self.rng*1103515245+12345) % 2147483647;
+    return self.rng;
+}
 
-    fn Clear(index: int32) {
-        let c = self.cells.Get(index);
-        c.kind = 0;
-        c.hp = 0;
-        c.cooldown = 0;
-    }
-
-    pub fn Place(row: int64, col: int64, kind: int64) -> bool {
-        if (self.result != 0 || row < 0 || row >= 4 || col < 0 || col >= 8) { return false; }
-        let index = (row * 8 + col) as int32;
-        let c = self.cells.Get(index);
-        if (kind == 5 && c.kind != 0) {
-            self.pearls += Cost(c.kind) / 2;
-            self.Clear(index);
-            return true;
+    fn BuildWaves() {
+    let allowed = AllowedZombies(self.level);
+    let minCost = MinZombieCost(allowed);
+    let totalWeight = 100000;
+    let flags = d.LevelFlags(self.level);
+    var wave: int64 = 1;
+    while (wave <= flags*10) {
+        var volume: int64 = (((wave*8)/10)/2)+1;
+        if (wave%10 == 0) {
+            volume = (volume*5)/2;
+            self.waves.Push(new WaveSpec {kind:d.Z_FLAG,row:-1});
         }
-        let cost = Cost(kind);
-        if (cost == 0 || c.kind != 0 || self.pearls < cost) { return false; }
-        let x = 139 + col * 60;
-        var i: int64 = 0;
-        while (i < self.spawned) {
-            let f = self.foes.Get(i as int32);
-            if (f.hp > 0 && f.row == row && f.x > x - 28 && f.x < x + 28) { return false; }
-            i += 1;
+        var z: int64 = 0;
+        while (z <= d.Z_SNORKEL) {
+            if (d.LevelInevitable(self.level,wave,z)) {
+                self.waves.Push(new WaveSpec {kind:z,row:-1});
+                volume -= d.ZombieLevelCost(z);
+            }
+            z += 1;
         }
-        self.pearls -= cost;
-        c.kind = kind;
-        c.hp = TowerHp(kind);
-        if (kind == 2) { c.cooldown = 150; }
-        return true;
-    }
-
-    // Four passes through the lanes at high tide. Rotate the lead lane each pass.
-    fn Spawn() {
-        let elapsed = (self.tick - 1) % 840;
-        if (self.tick > 2520) { return; }
-        self.wave = 1 + (self.tick - 1) / 840;
-        var interval: int64 = 90;
-        if (self.wave == 2) { interval = 60; }
-        if (self.wave == 3) { interval = 42; }
-        if (elapsed % interval != 0) { return; }
-        let index = elapsed / interval;
-        if (index >= 4 * (self.wave+1)) { return; }
-        let f = self.foes.Get(self.spawned as int32);
-        self.spawned += 1;
-        f.row = (self.wave - 1 + index * 3 + index / 4) % 4;
-        f.kind = 1;
-        if (index % 4 < self.wave - 1 || index >= 12) { f.kind = 2; }
-        f.hp = FoeHp(f.kind);
-        f.x = 605;
-    }
-
-    fn March(slot: int32) {
-        let f = self.foes.Get(slot);
-        if (f.bite > 0) { f.bite -= 1; }
-        var period: int64 = 1;
-        if (f.kind == 2) { period = 2; }
-        if (f.slow > 0) {
-            period *= 2;
-            f.slow -= 1;
-        }
-        // Stop 28 pixels in front of the tower, then bite every second.
-        if (f.x >= 167 && (f.x - 167) % 60 == 0) {
-            let index = (f.row * 8 + (f.x - 167) / 60) as int32;
-            let c = self.cells.Get(index);
-            if (c.kind != 0) {
-                if (f.bite == 0) {
-                    f.bite = 30;
-                    c.hp -= 2 * f.kind;
-                    if (c.hp <= 0) { self.Clear(index); }
-                }
-                return;
+        var guard: int64 = 0;
+        while (volume >= minCost && self.waves.Len() < 600 && guard < 60) {
+            guard += 1;
+            var roll: int64 = self.Rand() % totalWeight;
+            var chosen: int64 = allowed.Get(0);
+            var acc: int64 = 0;
+            var done: bool = false;
+            var i: int32 = 0;
+            while (i < allowed.Len()) {
+                let candidate = allowed.Get(i);
+                acc += d.ZombieWeight(candidate);
+                if (roll < acc) { chosen = candidate; done = true; break; }
+                i += 1;
+            }
+            if (!done) { chosen = allowed.Get(allowed.Len()-1); }
+            if (d.ZombieLevelCost(chosen) <= volume) {
+                self.waves.Push(new WaveSpec {kind:chosen,row:-1});
+                volume -= d.ZombieLevelCost(chosen);
             }
         }
-        if (self.tick % period == 0) { f.x -= 1; }
-        if (f.x < 93) {
-            f.hp = 0;
-            f.kind = 0;
-            self.lives -= 1;
-            if (self.lives == 0) { self.result = 2; }
-        }
+        wave += 1;
     }
+}
 
-    fn Fire(row: int64, x: int64, slot: int32) {
-        let c = self.cells.Get(slot);
-        // Reuse the first free slot. Selling a loaded tower leaves its shot in flight.
-        var i: int32 = 0;
-        while (i < self.shots.Len()) {
-            let p = self.shots.Get(i);
-            if (p.hp == 0) {
+    fn PlaceInitialGraves() {
+    let count = d.GraveCount(d.LevelGraveGrade(self.level));
+    var placed: int64 = 0;
+    var guard: int64 = 0;
+    while (placed < count && guard < 200) {
+        guard += 1;
+        let col = 4 + self.Rand()%5;
+        let row = self.Rand()%5;
+        if (self.PlantAt(row,col,-1) < 0) {
+            let slot = self.FreePlant();
+            if (slot >= 0) {
+                let p = self.plants.Get(slot);
+                p.alive = true;
+                p.kind = d.GRAVE;
                 p.row = row;
-                p.kind = c.kind;
-                p.x = x;
-                p.hp = 1;
-                c.cooldown = 30;
-                if (c.kind == 3) { c.cooldown = 45; }
-                return;
+                p.col = col;
+                p.x = d.MapCellX(self.bg,col);
+                p.y = d.MapCellY(self.bg,row);
+                p.hp = d.PlantHp(d.GRAVE);
+                p.frame = (self.Rand()%4) as int32;
+                p.state = IDLE;
+                p.timer = 0;
+                placed += 1;
             }
-            i += 1;
-        }
-    }
-
-    fn Defend() {
-        var i: int64 = 0;
-        while (i < 32) {
-            let c = self.cells.Get(i as int32);
-            if (c.cooldown > 0) { c.cooldown -= 1; }
-            if (c.cooldown == 0) {
-                if (c.kind == 2) {
-                    self.pearls += 10;
-                    c.cooldown = 150;
-                } else if (c.kind == 1 || c.kind == 3) {
-                    let x = 139 + i % 8 * 60;
-                    let row = i / 8;
-                    if (self.farthest.Get(row as int32) > x) { self.Fire(row, x, i as int32); }
-                }
-            }
-            i += 1;
-        }
-    }
-
-    // Swept contact. For ties the lower spawn index wins.
-    fn Fly(slot: int32) {
-        let p = self.shots.Get(slot);
-        var target: int64 = -1;
-        var nearest: int64 = 650;
-        var i: int64 = 0;
-        while (i < self.spawned) {
-            let f = self.foes.Get(i as int32);
-            if (f.hp > 0 && f.row == p.row && f.x >= p.x - 1 && f.x <= p.x + 18 && f.x < nearest) {
-                target = i;
-                nearest = f.x;
-            }
-            i += 1;
-        }
-        p.x += 18;
-        if (target >= 0) {
-            let f = self.foes.Get(target as int32);
-            if (p.kind == 3) {
-                f.slow = 60;
-                f.hp -= 2;
-            } else {
-                f.hp -= 3;
-            }
-            if (f.hp <= 0) {
-                f.hp = 0;
-                f.kind = 0;
-                self.kills += 1;
-                self.pearls += 5;
-            }
-        }
-        if (target >= 0 || p.x > 605) {
-            p.hp = 0;
-            p.kind = 0;
-        }
-    }
-
-    pub fn Step(dt_ticks: int64) {
-        var n: int64 = 0;
-        while (n < dt_ticks && self.result == 0) {
-            self.tick += 1;
-            if (self.tick % 90 == 0) { self.pearls += 10; }
-            self.Spawn();
-            var i: int64 = 0;
-            while (i < 4) {
-                self.farthest.Set(i as int32, 0);
-                i += 1;
-            }
-            i = 0;
-            while (i < self.spawned) {
-                let f = self.foes.Get(i as int32);
-                if (f.hp > 0) {
-                    self.March(i as int32);
-                    if (self.result == 2) { return; }
-                    if (f.hp > 0 && self.farthest.Get(f.row as int32) < f.x) {
-                        self.farthest.Set(f.row as int32, f.x);
-                    }
-                }
-                i += 1;
-            }
-            self.Defend();
-            i = 0;
-            while (i < 32) {
-                let p = self.shots.Get(i as int32);
-                if (p.hp > 0) { self.Fly(i as int32); }
-                i += 1;
-            }
-            if (self.kills + 3 - self.lives == 36) { self.result = 1; }
-            n += 1;
         }
     }
 }
 
-pub fn Cost(kind: int64) -> int64 {
-    if (kind == 1) { return 50; }
-    if (kind == 2) { return 40; }
-    if (kind == 3) { return 70; }
-    if (kind == 4) { return 30; }
-    return 0;
-}
-
-pub fn TowerHp(kind: int64) -> int64 {
-    if (kind == 1 || kind == 3) { return 10; }
-    if (kind == 2) { return 8; }
-    if (kind == 4) { return 36; }
-    return 0;
-}
-
-pub fn FoeHp(kind: int64) -> int64 {
-    if (kind == 1) { return 22; }
-    if (kind == 2) { return 62; }
-    return 0;
-}
-
-pub fn New() -> State {
-    let cells: List<Cell> = List.New();
-    let foes: List<Foe> = List.New();
-    let shots: List<Shot> = List.New();
-    let farthest: List<int64> = List.New();
-    var i: int64 = 0;
-    while (i < 36) {
-        if (i < 4) { farthest.Push(0); }
-        if (i < 32) {
-            cells.Push(new Cell { kind: 0, hp: 0, cooldown: 0 });
-            // A projectile crosses the board within one reload interval.
-            shots.Push(new Shot { kind: 0, hp: 0, row: 0, x: 0 });
-        }
-        foes.Push(new Foe { kind: 0, hp: 0, row: 0, x: 0, slow: 0, bite: 0 });
+    fn FreePlant() -> int32 {
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        if (!self.plants.Get(i).alive) { return i; }
         i += 1;
     }
-    return new State { tick: 0, pearls: 200, lives: 3, wave: 1, kills: 0, result: 0,
-        cells: cells, foes: foes, shots: shots, spawned: 0, farthest: farthest };
+    return -1;
 }
 
-fn Mix(h: int64, v: int64) -> int64 {
-    return (h * 1000003 + v) % 2147483647;
+    fn FreeZombie() -> int32 {
+    var i: int32 = 0;
+    while (i < self.zombies.Len()) {
+        if (!self.zombies.Get(i).alive) { return i; }
+        i += 1;
+    }
+    return -1;
 }
 
-pub fn Hash(s: State) -> int64 {
-    var h = Mix(7, s.tick);
-    h = Mix(h, s.pearls);
-    h = Mix(h, s.lives);
-    h = Mix(h, s.wave);
-    h = Mix(h, s.kills);
-    h = Mix(h, s.result);
-    h = Mix(h, s.spawned);
-    var i: int64 = 0;
-    while (i < 32) {
-        let c = s.cells.Get(i as int32);
-        h = Mix(h, c.kind);
-        h = Mix(h, c.hp);
-        h = Mix(h, c.cooldown);
-        let p = s.shots.Get(i as int32);
-        h = Mix(h, p.kind);
-        h = Mix(h, p.row);
-        h = Mix(h, p.x);
-        h = Mix(h, p.hp);
+    fn FreeBullet() -> int32 {
+    var i: int32 = 0;
+    while (i < self.bullets.Len()) {
+        if (!self.bullets.Get(i).alive) { return i; }
+        i += 1;
+    }
+    return -1;
+}
+
+    fn FreeSun() -> int32 {
+    var i: int32 = 0;
+    while (i < self.suns.Len()) {
+        if (!self.suns.Get(i).alive) { return i; }
+        i += 1;
+    }
+    return -1;
+}
+
+    pub fn PlantAt(row: int64,col: int64,kind: int64) -> int32 {
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (p.alive && p.row==row && p.col==col && (kind<0 || p.kind==kind)) { return i; }
+        i += 1;
+    }
+    return -1;
+}
+
+    fn CellPlantCount(row: int64,col: int64) -> int64 {
+    var n: int64 = 0;
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (p.alive && p.row==row && p.col==col) { n += 1; }
+        i += 1;
+    }
+    return n;
+}
+
+    fn HasSleeping(row: int64,col: int64) -> bool {
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (p.alive && p.row==row && p.col==col && p.state==SLEEP) { return true; }
+        i += 1;
+    }
+    return false;
+}
+
+    pub fn CardIndex(kind: int64) -> int32 {
+    var i: int32 = 0;
+    while (i < self.selected.Len()) {
+        if (self.selected.Get(i)==kind) { return i; }
+        i += 1;
+    }
+    return -1;
+}
+
+    pub fn CanPlant(row: int64,col: int64,kind: int64) -> bool {
+    if (self.result != 0 || row < 0 || row >= self.rows || col < 0 || col >= d.MapCols()) { return false; }
+    let card = self.CardIndex(kind);
+    if (card < 0 || self.cooldowns.Get(card) > 0 || self.sun < d.PlantCost(kind)) { return false; }
+    let plot = d.PlotType(self.bg,row);
+    if (plot == 0) { return false; }
+    let grave = self.PlantAt(row,col,d.GRAVE);
+    if (grave >= 0) { return kind==d.GRAVEBUSTER; }
+    if (self.PlantAt(row,col,d.HOLE) >= 0 || self.PlantAt(row,col,d.ICEFROZENPLOT) >= 0) { return false; }
+    if (d.IsWaterPlant(kind)) {
+        if (plot != 2) { return false; }
+        return self.CellPlantCount(row,col) == 0;
+    }
+    if (kind==d.COFFEEBEAN) {
+        return self.HasSleeping(row,col);
+    }
+    if (plot == 2) {
+        return self.PlantAt(row,col,d.LILYPAD) >= 0 && self.CellPlantCount(row,col) <= 2 &&
+            self.PlantAt(row,col,d.PUMPKINHEAD) < 0 && kind != d.SPIKEWEED;
+    }
+    if (kind==d.LILYPAD) { return false; }
+    if (kind==d.PUMPKINHEAD) {
+        return self.PlantAt(row,col,d.PUMPKINHEAD) < 0;
+    }
+    let n = self.CellPlantCount(row,col);
+    if (n == 0) { return true; }
+    let pump = self.PlantAt(row,col,d.PUMPKINHEAD);
+    if (pump >= 0 && n == 1) {
+        // A pumpkin can shield another plant, and a plant can be added inside a pumpkin.
+        if (self.PlantAt(row,col,kind) < 0 && kind != d.PUMPKINHEAD) { return true; }
+    }
+    return false;
+}
+
+    pub fn Place(row: int64,col: int64,kind: int64) -> bool {
+    if (!self.CanPlant(row,col,kind)) { return false; }
+    let slot = self.FreePlant();
+    if (slot < 0) { return false; }
+    let sleeping = d.CanSleep(kind) && d.IsDaytime(self.bg);
+    let p = NewPlant(kind,row,col,d.MapCellX(self.bg,col),d.MapCellY(self.bg,row),sleeping);
+    self.plants.Set(slot,p);
+    self.sun -= d.PlantCost(kind);
+    let card = self.CardIndex(kind);
+    self.cooldowns.Set(card,d.PlantCooldown(kind));
+    return true;
+}
+
+    pub fn Shovel(row: int64,col: int64) -> bool {
+    if (self.result != 0 || row < 0 || row >= self.rows || col < 0 || col >= d.MapCols()) { return false; }
+    var choice: int32 = -1;
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (p.alive && p.row==row && p.col==col && p.kind!=d.GRAVE && p.kind!=d.HOLE && p.kind!=d.ICEFROZENPLOT) {
+            if (p.kind!=d.LILYPAD || self.CellPlantCount(row,col)==1) { choice = i; }
+        }
+        i += 1;
+    }
+    if (choice < 0) { return false; }
+    self.plants.Get(choice).alive = false;
+    return true;
+}
+
+    pub fn CollectSun(x: int64,y: int64) -> bool {
+    var i: int32 = 0;
+    while (i < self.suns.Len()) {
+        let sun = self.suns.Get(i);
+        if (sun.alive && x >= sun.x-32 && x <= sun.x+32 && y >= sun.y-62 && y <= sun.y+12) {
+            self.sun += sun.value;
+            sun.alive = false;
+            return true;
+        }
+        i += 1;
+    }
+    return false;
+}
+
+    fn HasZombieAhead(row: int64,x: int64,range: int64) -> bool {
+    var i: int32 = 0;
+    while (i < self.zombies.Len()) {
+        let z = self.zombies.Get(i);
+        if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==row &&
+            z.x + z.ZombieWidth() > x && z.x < x+range && z.x < 820) { return true; }
+        i += 1;
+    }
+    return false;
+}
+
+    fn FindZombieNear(row: int64,x: int64,range: int64) -> int32 {
+    var best: int32 = -1;
+    var nearest: int64 = range+1;
+    var i: int32 = 0;
+    while (i < self.zombies.Len()) {
+        let z = self.zombies.Get(i);
+        if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==row) {
+            let dist = Abs(z.ZombieCenter()-x);
+            if (dist <= range && dist < nearest) { nearest = dist; best = i; }
+        }
+        i += 1;
+    }
+    return best;
+}
+
+    fn FireBullet(kind: int64,x: int64,y: int64,row: int64,vx: int64,vy: int64,damage: int64,effect: int64) -> int32 {
+    let slot = self.FreeBullet();
+    if (slot < 0) { return -1; }
+    self.bullets.Set(slot,new Bullet {alive:true,kind:kind,x:x,y:y,row:row,vx:vx,vy:vy,
+        damage:damage,effect:effect,explosion:0,passed:-1});
+    return slot;
+}
+
+    fn DamageZombie(slot: int32,damage: int64,armor: int64,effect: int64,boom: bool) {
+    let z = self.zombies.Get(slot);
+    if (!z.alive || z.state==DIE || z.state==BOOMDIE) { return; }
+    if (effect==1 && z.helmet2<=0) { z.slow = 500; }
+    if (effect==2) { z.slow = 0; z.freeze = 0; }
+    if (armor==ARMOR_ASH) {
+        z.hp -= damage;
+    } else if (armor==ARMOR_RANGE) {
+        if (z.helmet2>0) { z.helmet2 -= damage; }
+        if (z.helmet>0) { z.helmet -= damage; if (z.helmet<0) { z.hp += z.helmet; z.helmet = 0; } }
+        else { z.hp -= damage; }
+    } else if (armor==ARMOR_COMMON) {
+        if (z.helmet>0) { z.helmet -= damage; if (z.helmet<0) { z.hp += z.helmet; z.helmet = 0; } }
+        else { z.hp -= damage; }
+    } else {
+        if (z.helmet2>0) {
+            z.helmet2 -= damage;
+            if (z.helmet2<0) {
+                let spill = -z.helmet2;
+                z.helmet2 = 0;
+                if (z.helmet>0) {
+                    z.helmet -= spill;
+                    if (z.helmet<0) { z.hp += z.helmet; z.helmet = 0; }
+                } else { z.hp -= spill; }
+            }
+        } else if (z.helmet>0) {
+            z.helmet -= damage;
+            if (z.helmet<0) { z.hp += z.helmet; z.helmet = 0; }
+        } else { z.hp -= damage; }
+    }
+    if (z.hp <= 0) {
+        z.hp = 0;
+        z.state = BOOMDIE;
+        z.boom = boom;
+        z.frame = 0;
+        z.animTimer = 5;
+        z.interval = 5;
+        if (boom) {
+            if (z.kind==d.Z_ZOMBONI) { z.SetZombieAnim("Zomboni","ZomboniBoomDie",5); }
+            else { z.SetZombieAnim("NormalZombie","BoomDie",5); }
+        }
+    }
+}
+
+    fn BoomZombies(row: int64,x: int64,yRange: int64,xRange: int64) {
+    var i: int32 = 0;
+    while (i < self.zombies.Len()) {
+        let z = self.zombies.Get(i);
+        if (z.alive && z.state!=DIE && z.state!=BOOMDIE && Abs(z.row-row) <= yRange &&
+            Abs(z.ZombieCenter()-x) <= xRange) {
+            self.DamageZombie(i,1800,ARMOR_ASH,0,true);
+        }
+        i += 1;
+    }
+}
+
+    fn FreezeZombies() {
+    var i: int32 = 0;
+    while (i < self.zombies.Len()) {
+        let z = self.zombies.Get(i);
+        if (z.alive && z.state!=DIE && z.state!=BOOMDIE && z.kind!=d.Z_ZOMBONI) {
+            z.freeze = 200 + (self.Rand()%100);
+            z.state = FREEZE;
+            z.frame = 0;
+            z.animTimer = 9;
+            z.interval = 9;
+        }
+        self.DamageZombie(i,20,ARMOR_RANGE,0,false);
+        i += 1;
+    }
+}
+
+    fn KillPlant(slot: int32) {
+    let p = self.plants.Get(slot);
+    p.alive = false;
+    p.hp = 0;
+}
+
+    fn SpawnSun(x: int64,y: int64,tx: int64,ty: int64,value: int64) {
+    let slot = self.FreeSun();
+    if (slot < 0) { return; }
+    self.suns.Set(slot,new Sun {alive:true,x:x,y:y,tx:tx,ty:ty,value:value,timer:0});
+}
+
+    fn StepSun() {
+    var i: int32 = 0;
+    while (i < self.suns.Len()) {
+        let sun = self.suns.Get(i);
+        if (!sun.alive) { i += 1; continue; }
+        var dx: int64 = 0;
+        if (sun.x < sun.tx) { dx = 1; }
+        else if (sun.x > sun.tx) { dx = -1; }
+        sun.x += dx;
+        var dy: int64 = 0;
+        if (sun.y < sun.ty) { dy = 1; }
+        else if (sun.y > sun.ty) { dy = -1; }
+        sun.y += dy;
+        if (sun.x==sun.tx && sun.y==sun.ty) {
+            sun.timer += 1;
+            if (sun.timer > 500) { sun.alive = false; }
+        }
+        i += 1;
+    }
+    if (d.IsDaytime(self.bg)) {
+        self.sunTimer -= 1;
+        if (self.sunTimer <= 0) {
+            let col = self.Rand()%9;
+            let row = self.Rand()%self.rows;
+            let x = d.MapCellX(self.bg,col);
+            let y = d.MapCellY(self.bg,row);
+            self.SpawnSun(x,-40,x,y-20,25);
+            self.fallenSun += 1;
+            var base = 212 + 5*self.fallenSun;
+            if (base > 475) { base = 475; }
+            self.sunTimer = base + (self.Rand()%138);
+        }
+    }
+}
+
+    fn SpawnZombie(kind: int64,rowHint: int64,x: int64) {
+    let slot = self.FreeZombie();
+    if (slot < 0) { return; }
+    var row = rowHint;
+    if (row < 0) {
+        if (d.IsPoolBg(self.bg)) {
+            if (d.ZombieIsWater(kind)) { row = 2 + self.Rand()%2; }
+            else { let pick = self.Rand()%4; row = pick; if (pick >= 2) { row = pick+2; } }
+        } else if (self.bg==d.BG_SINGLE) { row = 2; }
+        else if (self.bg==d.BG_TRIPLE) { row = 1 + self.Rand()%3; }
+        else { row = self.Rand()%5; }
+    }
+    var actual = kind;
+    if (d.IsPoolBg(self.bg) && (row==2 || row==3) && !d.ZombieIsWater(kind)) {
+        if (kind==d.Z_NORMAL) { actual = d.Z_DUCKY; }
+        else if (kind==d.Z_CONE) { actual = d.Z_CONE_DUCKY; }
+        else if (kind==d.Z_BUCKET) { actual = d.Z_BUCKET_DUCKY; }
+        else { actual = d.Z_DUCKY; }
+    }
+    let y = d.MapCellY(self.bg,row);
+    let offset = (self.Rand()%41)-20;
+    var waveShift: int64 = 0;
+    if (self.waveNum%10==0) { waveShift = 40; }
+    var spawnX: int64 = 830 + offset + waveShift;
+    if (x > 0) { spawnX = x; }
+    self.zombies.Set(slot,NewZombie(actual,row,spawnX,y));
+    let z = self.zombies.Get(slot);
+    let walk = d.ZombieWalkAnim(actual);
+    var interval: int64 = 8;
+    if (actual==d.Z_SNORKEL) { interval = 4; }
+    z.SetZombieAnim(d.ZombieFolder(actual),walk,interval);
+}
+
+    fn StepWaves() {
+    let totalWaves = d.LevelFlags(self.level)*10;
+    if (self.waveNum == 0) {
+        if (self.tick >= 900) {
+            self.waveNum = 1;
+            self.waveTime = self.tick;
+            self.spawnCursor = 0;
+            self.waveZombies = 0;
+            self.SpawnWave(1);
+        }
+        return;
+    }
+    if (self.waveNum >= totalWaves) {
+        if (!self.endBonus) {
+            if (self.tick - self.waveTime >= 75) {
+                self.endBonus = true;
+                if (self.bg==d.BG_NIGHT) {
+                    var i: int32 = 0;
+                    while (i < self.plants.Len()) {
+                        let p = self.plants.Get(i);
+                        if (p.alive && p.kind==d.GRAVE) {
+                            var kind = d.Z_NORMAL;
+                            if (self.Rand()%2 == 0) { kind = d.Z_CONE; }
+                            self.SpawnZombie(kind,p.row,p.x);
+                        }
+                        i += 1;
+                    }
+                } else if (d.IsPoolBg(self.bg)) {
+                    var n: int64 = 0;
+                    while (n < 3) {
+                        let kind = 9 + self.Rand()%3;
+                        self.SpawnZombie(kind,2+self.Rand()%2,0);
+                        n += 1;
+                    }
+                }
+            }
+        }
+        return;
+    }
+    var interval: int64 = 1250 + (self.Rand()%301);
+    if (self.waveNum%10==9) { interval = 2250; }
+    if (self.waveNum%10==9 && self.tick - self.waveTime >= interval-100) { self.hugeWave = self.tick; }
+    if (self.tick - self.waveTime < interval) {
+        if (self.waveNum%10!=9 && self.tick - self.waveTime > 200 && self.waveZombies > 0) {
+            var alive: int64 = 0;
+            var i: int32 = 0;
+            while (i < self.zombies.Len()) {
+                let z = self.zombies.Get(i);
+                if (z.alive && z.state!=DIE && z.state!=BOOMDIE) { alive += 1; }
+                i += 1;
+            }
+            if (alive*4 < self.waveZombies) { self.waveTime = self.tick - (interval-100); }
+        }
+        return;
+    }
+    self.waveNum += 1;
+    self.waveTime = self.tick;
+    self.waveZombies = 0;
+    self.spawnCursor = 0;
+    if (self.waveNum == totalWaves) { self.hugeWave = self.tick; }
+    self.SpawnWave(self.waveNum);
+}
+
+    fn SpawnWave(wave: int64) {
+    let flags = d.LevelFlags(self.level);
+    let totalWaves = flags*10;
+    // Rebuild wave slice deterministically: walk wave lengths using the same
+    // volume formula, then spawn the requested wave'self specs.
+    var cursor: int32 = 0;
+    var w: int64 = 1;
+    while (w <= totalWaves) {
+        var count: int64 = 0;
+        if (w%10==0) { count += 1; }
+        var z: int64 = 0;
+        while (z <= d.Z_SNORKEL) {
+            if (d.LevelInevitable(self.level,w,z)) { count += 1; }
+            z += 1;
+        }
+        var volume: int64 = (((w*8)/10)/2)+1;
+        if (w%10==0) { volume = (volume*5)/2; }
+        z = 0;
+        while (z <= d.Z_SNORKEL) {
+            if (d.LevelInevitable(self.level,w,z)) { volume -= d.ZombieLevelCost(z); }
+            z += 1;
+        }
+        let allowed = AllowedZombies(self.level);
+        let minCost = MinZombieCost(allowed);
+        let legacy = self.rng;
+        var guard: int64 = 0;
+        while (volume >= minCost && guard < 60) {
+            guard += 1;
+            let roll = self.Rand() % 100000;
+            var chosen = allowed.Get(0);
+            var acc: int64 = 0;
+            var done: bool = false;
+            var i: int32 = 0;
+            while (i < allowed.Len()) {
+                let candidate = allowed.Get(i);
+                acc += d.ZombieWeight(candidate);
+                if (roll < acc) { chosen = candidate; done = true; break; }
+                i += 1;
+            }
+            if (!done) { chosen = allowed.Get(allowed.Len()-1); }
+            if (d.ZombieLevelCost(chosen) <= volume) {
+                if (w==wave) { self.SpawnZombie(chosen,-1,0); self.waveZombies += 1; }
+                count += 1;
+                volume -= d.ZombieLevelCost(chosen);
+            }
+        }
+        if (w==wave) {
+            var i: int32 = 0;
+            while (i < count) {
+                if (w%10==0 && i==0) { self.SpawnZombie(d.Z_FLAG,-1,0); self.waveZombies += 1; }
+                i += 1;
+            }
+        }
+        self.rng = legacy;
+        w += 1;
+    }
+}
+
+    fn StepPlant(i: int32) {
+    let p = self.plants.Get(i);
+    if (!p.alive || p.state==SLEEP) { return; }
+    p.anim += 1;
+    let kind = p.kind;
+    if (kind==d.SUNFLOWER) {
+        p.timer -= 1;
+        if (p.timer <= 0) {
+            self.SpawnSun(p.x,p.y-60,p.x+35,p.y-10,25);
+            p.timer = 1200;
+        }
+        return;
+    }
+    if (kind==d.SUNSHROOM) {
+        if (p.extra==0 && p.anim >= 5000) { p.extra = 1; }
+        p.timer -= 1;
+        if (p.timer <= 0) {
+            var sunValue: int64 = 15;
+            if (p.extra==1) { sunValue = 25; }
+            self.SpawnSun(p.x,p.y-45,p.x+30,p.y-10,sunValue);
+            p.timer = 1200;
+        }
+        return;
+    }
+    if (kind==d.CHERRYBOMB) {
+        p.timer -= 1;
+        if (p.timer <= 0 && p.state==CHARGE) {
+            p.state = BOOM;
+            p.timer = 25;
+            p.boomed = true;
+            self.BoomZombies(p.row,p.x,1,120);
+        } else if (p.timer <= 0) { self.KillPlant(i); }
+        return;
+    }
+    if (kind==d.JALAPENO) {
+        p.timer -= 1;
+        if (p.timer <= 0 && p.state==CHARGE) {
+            p.state = BOOM;
+            p.timer = 40;
+            p.boomed = true;
+            var j: int32 = 0;
+            while (j < self.zombies.Len()) {
+                let z = self.zombies.Get(j);
+                if (z.alive && z.row==p.row && z.state!=DIE && z.state!=BOOMDIE) {
+                    z.slow = 0;
+                    self.DamageZombie(j,1800,ARMOR_ASH,2,true);
+                }
+                j += 1;
+            }
+            j = 0;
+            while (j < self.plants.Len()) {
+                let q = self.plants.Get(j);
+                if (q.alive && q.row==p.row && q.kind==d.ICEFROZENPLOT) { q.alive = false; }
+                j += 1;
+            }
+        } else if (p.timer <= 0) { self.KillPlant(i); }
+        return;
+    }
+    if (kind==d.ICESHROOM) {
+        p.timer -= 1;
+        if (p.timer <= 0 && p.state==CHARGE) {
+            p.state = BOOM;
+            p.timer = 5;
+            p.boomed = true;
+            self.FreezeZombies();
+        } else if (p.timer <= 0) { self.KillPlant(i); }
+        return;
+    }
+    if (kind==d.DOOMSHROOM) {
+        p.timer -= 1;
+        if (p.timer <= 0 && p.state==CHARGE) {
+            p.state = BOOM;
+            p.timer = 50;
+            p.boomed = true;
+            var yr: int64 = 2;
+            if (d.IsPoolBg(self.bg)) { yr = 3; }
+            self.BoomZombies(p.row,p.x,yr,250);
+            var j: int32 = 0;
+            while (j < self.plants.Len()) {
+                let q = self.plants.Get(j);
+                if (q.alive && q.row==p.row && q.col==p.col) { q.alive = false; }
+                j += 1;
+            }
+            let hole = self.FreePlant();
+            if (hole >= 0) {
+                self.plants.Set(hole,new Plant {alive:true,kind:d.HOLE,row:p.row,col:p.col,
+                    x:d.MapCellX(self.bg,p.col),y:d.MapCellY(self.bg,p.row),hp:d.PlantHp(d.HOLE),
+                    timer:0,timer2:0,state:IDLE,anim:0,frame:0,extra:0,armed:false,
+                    boomed:false,target:-1});
+            }
+        } else if (p.timer <= 0) { self.KillPlant(i); }
+        return;
+    }
+    if (kind==d.POTATOMINE) {
+        if (p.state==CHARGE) {
+            p.timer -= 1;
+            if (p.timer <= 0) { p.state = IDLE; p.armed = true; }
+            return;
+        }
+        if (p.state==BOOM) {
+            p.timer -= 1;
+            if (p.timer <= 0) { self.KillPlant(i); }
+            return;
+        }
+        if (p.armed && self.FindZombieNear(p.row,p.x,45) >= 0) {
+            p.state = BOOM;
+            p.timer = 25;
+            p.armed = false;
+            p.boomed = true;
+            var j: int32 = 0;
+            while (j < self.zombies.Len()) {
+                let z = self.zombies.Get(j);
+                if (z.alive && z.row==p.row && Abs(z.ZombieCenter()-p.x) <= 65 && z.state!=DIE && z.state!=BOOMDIE) {
+                    self.DamageZombie(j,1800,ARMOR_RANGE,0,true);
+                }
+                j += 1;
+            }
+        }
+        return;
+    }
+    if (kind==d.CHERRYBOMB || kind==d.JALAPENO || kind==d.ICESHROOM || kind==d.DOOMSHROOM) { return; }
+    if (kind==d.COFFEEBEAN) {
+        p.timer -= 1;
+        if (p.timer <= 0) {
+            var j: int32 = 0;
+            while (j < self.plants.Len()) {
+                let q = self.plants.Get(j);
+                if (q.alive && q.row==p.row && q.col==p.col && q.state==SLEEP) {
+                    q.state = IDLE;
+                    if (q.kind==d.SUNFLOWER || q.kind==d.SUNSHROOM) { q.timer = 300; }
+                }
+                j += 1;
+            }
+            self.KillPlant(i);
+        }
+        return;
+    }
+    if (kind==d.GRAVEBUSTER) {
+        p.timer -= 1;
+        if (p.timer <= 0) {
+            let grave = self.PlantAt(p.row,p.col,d.GRAVE);
+            if (grave >= 0) { self.KillPlant(grave); }
+            self.KillPlant(i);
+        }
+        return;
+    }
+    if (kind==d.SQUASH) {
+        if (p.state==IDLE) {
+            let target = self.FindZombieNear(p.row,p.x+20,80);
+            if (target >= 0) {
+                p.state = CHARGE;
+                p.timer = 50;
+                p.target = target as int64;
+            }
+        } else if (p.state==CHARGE) {
+            p.timer -= 1;
+            if (p.timer <= 0) {
+                p.state = BOOM;
+                p.timer = 60;
+                let z = self.zombies.Get(p.target as int32);
+                if (z.alive) { p.x = ClipInt(z.ZombieCenter(),40,790); }
+                else { p.x = ClipInt(p.x+50,40,790); }
+            }
+        } else {
+            p.timer -= 1;
+            if (p.timer <= 0) {
+                var j: int32 = 0;
+                while (j < self.zombies.Len()) {
+                    let z = self.zombies.Get(j);
+                    if (z.alive && z.row==p.row && Abs(z.ZombieCenter()-p.x) <= 50) {
+                        self.DamageZombie(j,1800,ARMOR_RANGE,0,false);
+                    }
+                    j += 1;
+                }
+                self.KillPlant(i);
+            }
+        }
+        return;
+    }
+    if (kind==d.CHOMPER) {
+        if (p.state==DIGEST) {
+            p.timer -= 1;
+            if (p.timer <= 0) { p.state = IDLE; }
+            return;
+        }
+        if (p.state==ATTACK) {
+            p.timer -= 1;
+            if (p.timer <= 20 && p.target >= 0) {
+                let z = self.zombies.Get(p.target as int32);
+                if (z.alive && z.state!=DIE && z.state!=BOOMDIE) {
+                    z.hp = 0;
+                    z.state = DIE;
+                    z.frame = 0;
+                    z.animTimer = 3;
+                    z.interval = 3;
+                    z.SetZombieAnim(d.ZombieFolder(z.kind),d.ZombieFolder(z.kind),8);
+                }
+                p.target = -1;
+            }
+            if (p.timer <= 0) { p.state = DIGEST; p.timer = 700; }
+            return;
+        }
+        var j: int32 = 0;
+        while (j < self.zombies.Len()) {
+            let z = self.zombies.Get(j);
+            if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==p.row &&
+                !z.lostHead && !(z.kind==d.Z_SNORKEL && z.swimming) &&
+                !(z.kind==d.Z_POLE && !z.jumped) &&
+                z.ZombieCenter() >= p.x-20 && z.ZombieCenter() <= p.x+210) {
+                p.state = ATTACK;
+                p.timer = 60;
+                p.target = j as int64;
+                break;
+            }
+            j += 1;
+        }
+        return;
+    }
+    if (kind==d.TANGLEKLEP) {
+        if (p.state==ATTACK) {
+            p.timer -= 1;
+            if (p.timer <= 0) { self.KillPlant(i); }
+            return;
+        }
+        let target = self.FindZombieNear(p.row,p.x,55);
+        if (target >= 0) {
+            let z = self.zombies.Get(target);
+            if (!z.lostHead) {
+                p.state = ATTACK;
+                p.timer = 45;
+                z.hp = 0;
+                z.state = DIE;
+                z.frame = 0;
+                z.animTimer = 3;
+                z.interval = 3;
+                z.SetZombieAnim(d.ZombieFolder(z.kind),d.ZombieFolder(z.kind),8);
+            }
+        }
+        return;
+    }
+    if (kind==d.FUMESHROOM) {
+        p.timer -= 1;
+        if (p.timer <= 0 && self.HasZombieAhead(p.row,p.x,400)) {
+            p.timer = 70;
+            var j: int32 = 0;
+            while (j < self.zombies.Len()) {
+                let z = self.zombies.Get(j);
+                if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==p.row &&
+                    !(z.kind==d.Z_SNORKEL && z.swimming) &&
+                    z.ZombieCenter() >= p.x && z.ZombieCenter() <= p.x+400) {
+                    self.DamageZombie(j,20,ARMOR_RANGE,0,false);
+                }
+                j += 1;
+            }
+            let fume = self.FireBullet(B_FUME,p.x+20,p.y-40,p.row,0,0,0,0);
+            if (fume >= 0) { self.bullets.Get(fume).explosion = 8; }
+        }
+        return;
+    }
+    if (kind==d.SCAREDYSHROOM) {
+        let near = self.FindZombieNear(p.row,p.x,120);
+        if (near >= 0) { p.state = CRY; return; }
+        p.state = IDLE;
+    }
+    // Shooting plants.
+    var range: int64 = 900;
+    if (kind==d.PUFFSHROOM || kind==d.SEASHROOM) { range = 320; }
+    if (kind==d.FUMESHROOM) { range = 400; }
+    let active = self.HasZombieAhead(p.row,p.x-10,range);
+    if (!active) { p.state = IDLE; p.timer = 0; return; }
+    if (p.state != ATTACK) {
+        p.state = ATTACK;
+        p.timer = 35;
+        p.timer2 = 0;
+    }
+    if (p.timer > 0) { p.timer -= 1; }
+    if (p.timer2 > 0) { p.timer2 -= 1; }
+    if (p.timer > 0) { return; }
+    p.timer = 70;
+    let bx = p.x + 20;
+    let by = d.MapCellY(self.bg,p.row)-58;
+    if (kind==d.PEASHOOTER || kind==d.REPEATERPEA || kind==d.THREEPEATER) {
+        if (kind==d.THREEPEATER) {
+            var off: int64 = -1;
+            while (off <= 1) {
+                let rr = p.row+off;
+                if (rr>=0 && rr<self.rows && d.PlotType(self.bg,rr)!=0) {
+                    self.FireBullet(B_PEA,bx,d.MapCellY(self.bg,rr)-58,rr,10,0,20,0);
+                }
+                off += 1;
+            }
+        } else {
+            self.FireBullet(B_PEA,bx,by,p.row,10,0,20,0);
+            if (kind==d.REPEATERPEA) { p.timer2 = 5; }
+        }
+    } else if (kind==d.SNOWPEA) {
+        self.FireBullet(B_ICE,bx,by,p.row,10,0,20,1);
+    } else if (kind==d.PUFFSHROOM || kind==d.SCAREDYSHROOM) {
+        self.FireBullet(B_MUSHROOM,bx,by+18,p.row,10,0,20,0);
+    } else if (kind==d.SEASHROOM) {
+        self.FireBullet(B_SEASHROOM,bx,by+12,p.row,10,0,20,0);
+    } else if (kind==d.STARFRUIT) {
+        self.FireBullet(B_STAR,bx-25,by+20,p.row,-10,0,20,0);
+        self.FireBullet(B_STAR,p.x-8,by+20,p.row,0,-10,20,0);
+        self.FireBullet(B_STAR,p.x-8,by+25,p.row,0,10,20,0);
+        self.FireBullet(B_STAR,bx,by+10,p.row,8,-6,20,0);
+        self.FireBullet(B_STAR,bx,by+30,p.row,7,7,20,0);
+    }
+    if (kind==d.REPEATERPEA && p.timer2 > 0 && p.timer2 <= 5) { }
+}
+
+    fn StepRepeaterSecond(i: int32) {
+    let p = self.plants.Get(i);
+    if (p.alive && p.kind==d.REPEATERPEA && p.state==ATTACK && p.timer2==0 && p.timer > 60) {
+        self.FireBullet(B_PEA,p.x+20,d.MapCellY(self.bg,p.row)-58,p.row,10,0,20,0);
+        p.timer2 = -1;
+    }
+}
+
+    fn StepBullets() {
+    var i: int32 = 0;
+    while (i < self.bullets.Len()) {
+        let b = self.bullets.Get(i);
+        if (!b.alive) { i += 1; continue; }
+        if (b.explosion > 0) {
+            b.explosion -= 1;
+            if (b.explosion <= 0) { b.alive = false; }
+            i += 1;
+            continue;
+        }
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.kind==B_STAR) {
+            let rr = d.CellRow(self.bg,b.y+20);
+            if (rr>=0 && rr<self.rows) { b.row = rr; }
+        }
+        if (b.x > 830 || b.x < -30 || b.y > 610 || b.y < -30) { b.alive = false; }
+        // TorchWood converts passing peas.
+        if (b.kind==B_PEA || b.kind==B_ICE) {
+            var j: int32 = 0;
+            while (j < self.plants.Len()) {
+                let p = self.plants.Get(j);
+                if (p.alive && p.kind==d.TORCHWOOD && p.row==b.row && p.col != b.passed &&
+                    Abs((b.x+10)-p.x) <= 20) {
+                    if (b.kind==B_PEA) { b.kind = B_FIRE; b.damage = 27; b.effect = 2; }
+                    else { b.kind = B_PEA; b.damage = 20; b.effect = 0; }
+                    b.passed = p.col;
+                    break;
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+}
+
+    fn HitBullets() {
+    var i: int32 = 0;
+    while (i < self.bullets.Len()) {
+        let b = self.bullets.Get(i);
+        if (!b.alive || b.explosion > 0 || b.kind==B_FUME) { i += 1; continue; }
+        var hit: int32 = -1;
+        var nearest: int64 = 10000;
+        var j: int32 = 0;
+        while (j < self.zombies.Len()) {
+            let z = self.zombies.Get(j);
+            if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==b.row &&
+                !(z.kind==d.Z_SNORKEL && z.swimming) &&
+                b.x + 20 >= z.x && b.x <= z.x + z.ZombieWidth() && z.x < nearest) {
+                hit = j;
+                nearest = z.x;
+            }
+            j += 1;
+        }
+        if (hit >= 0) {
+            var armor: int64 = ARMOR_DEFAULT;
+            if (b.kind==B_STAR && b.vx < 0) { armor = ARMOR_COMMON; }
+            self.DamageZombie(hit,b.damage,armor,b.effect,false);
+            if (b.kind==B_FIRE) {
+                let zx = self.zombies.Get(hit).ZombieCenter();
+                var k: int32 = 0;
+                while (k < self.zombies.Len()) {
+                    let other = self.zombies.Get(k);
+                    if (k != hit && other.alive && !other.hypno && other.row==b.row &&
+                        other.state!=DIE && other.state!=BOOMDIE &&
+                        Abs(other.ZombieCenter()-zx) <= 45) {
+                        self.DamageZombie(k,13,ARMOR_COMMON,2,false);
+                    }
+                    k += 1;
+                }
+            }
+            b.explosion = 6;
+        }
+        i += 1;
+    }
+}
+
+    fn FindPrey(z: Zombie) -> int32 {
+    var best: int32 = -1;
+    var rightmost: int64 = -1000;
+    var pumpkin: int32 = -1;
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (p.alive && p.row==z.row && p.Edible() &&
+            z.x <= p.x+38 && z.x+z.ZombieWidth() >= p.x-38 && p.x > rightmost) {
+            rightmost = p.x;
+            best = i;
+        }
+        if (p.alive && p.row==z.row && p.kind==d.PUMPKINHEAD &&
+            z.x <= p.x+38 && z.x+z.ZombieWidth() >= p.x-38) { pumpkin = i; }
+        i += 1;
+    }
+    if (pumpkin >= 0 && best >= 0 && self.plants.Get(pumpkin).col==self.plants.Get(best).col) { return pumpkin; }
+    return best;
+}
+
+    fn StepZombie(i: int32) {
+    let z = self.zombies.Get(i);
+    if (!z.alive) { return; }
+    if (z.state==DIE || z.state==BOOMDIE) {
+        z.animTimer -= 1;
+        if (z.animTimer <= 0) {
+            z.frame += 1;
+            if (z.frame > 24) { z.alive = false; return; }
+            z.animTimer = z.interval;
+        }
+        return;
+    }
+    if (z.state==FREEZE) {
+        z.freeze -= 1;
+        z.AdvanceAnim();
+        if (z.freeze <= 0) { z.state = WALK; z.slow = 500; z.SetWalkAnim(); }
+        return;
+    }
+    if (z.state==RIPPAPER) {
+        z.animTimer -= 1;
+        if (z.animTimer <= 0) {
+            z.frame += 1;
+            if (z.frame > 14) {
+                z.paperRip = true;
+                z.speed = 2650;
+                z.state = WALK;
+                z.SetWalkAnim();
+                return;
+            }
+            z.animTimer = 3;
+        }
+        return;
+    }
+    if (z.slow > 0) { z.slow -= 1; }
+    let lostAt = d.ZombieLostHeadAt(z.kind);
+    if (lostAt > 0 && !z.lostHead && z.hp <= lostAt && z.hp > 0) {
+        z.lostHead = true;
+        z.SetWalkAnim();
+    }
+    if (z.kind==d.Z_NEWSPAPER && z.helmet2<=0 && !z.paperRip) {
+        z.state = RIPPAPER;
+        z.frame = 0;
+        z.animTimer = 3;
+        z.interval = 3;
+        z.SetZombieAnim("NewspaperZombie","NewspaperZombieLostNewspaper",3);
+        return;
+    }
+    if (!z.paperRip && d.ZombieHelmet2Hp(z.kind)>0 && z.helmet2<=0) { z.paperRip = true; }
+    if (z.hypno) {
+        z.moveAcc += z.speed;
+        if (z.moveAcc >= 3000) {
+            z.moveAcc -= 3000;
+            z.x += 1;
+        }
+        z.attackTimer -= 1;
+        if (z.attackTimer <= 0) {
+            z.attackTimer = 25;
+            var j: int32 = 0;
+            while (j < self.zombies.Len()) {
+                let other = self.zombies.Get(j);
+                if (other.alive && !other.hypno && other.row==z.row &&
+                    other.state!=DIE && other.state!=BOOMDIE &&
+                    Abs(other.ZombieCenter()-z.ZombieCenter()) <= 45) {
+                    self.DamageZombie(j,50,ARMOR_COMMON,0,false);
+                }
+                j += 1;
+            }
+        }
+        if (z.x > 830) { z.alive = false; }
+        z.AdvanceAnim();
+        return;
+    }
+    if (z.state==JUMP) {
+        z.animTimer -= 1;
+        if (z.animTimer <= 0) {
+            z.frame += 1;
+            if (z.frame > 9) {
+                z.state = WALK;
+                z.jumping = false;
+                z.jumped = true;
+                z.speed = 1040;
+                if (z.jumpX > 0) { z.x = z.jumpX; }
+                z.SetWalkAnim();
+                return;
+            }
+            z.x -= 5;
+            z.animTimer = 5;
+        }
+        return;
+    }
+    // Swimming state for water zombies in pool rows.
+    if (d.ZombieSwimFrames(z.kind) && d.IsPoolBg(self.bg)) {
+        let swimmingNow = z.x+40 > 42 && z.x+40 < 785;
+        if (swimmingNow != z.swimming) {
+            z.swimming = swimmingNow;
+            z.SetWalkAnim();
+        }
+    }
+    if (z.kind==d.Z_ZOMBONI) {
+        let col = d.CellCol(self.bg,z.x+40);
+        z.speed = 1500 - (10-col)*225;
+        if (z.speed < 600) { z.speed = 600; }
+    }
+    let prey = self.FindPrey(z);
+    // Pole vaulter jumps over the first plant unless it is a tall-nut.
+    if (z.kind==d.Z_POLE && !z.jumped && !z.jumping && prey >= 0) {
+        let target = self.plants.Get(prey);
+        var blocked: bool = false;
+        var j: int32 = 0;
+        while (j < self.plants.Len()) {
+            let q = self.plants.Get(j);
+            if (q.alive && q.row==z.row && q.col==target.col && q.kind==d.TALLNUT) { blocked = true; break; }
+            j += 1;
+        }
+        if (blocked) {
+            z.state = ATTACK;
+            z.SetAttackAnim();
+        } else {
+            z.state = JUMP;
+            z.jumping = true;
+            z.frame = 0;
+            z.animTimer = 5;
+            z.interval = 5;
+            z.jumpX = target.x - 48;
+            z.SetZombieAnim("PoleVaultingZombie","PoleVaultingZombieJump",5);
+            return;
+        }
+    }
+    if (prey >= 0) {
+        if (z.state != ZATTACK) {
+            z.state = ZATTACK;
+            z.prey = prey as int64;
+            z.attackTimer = 25;
+            z.SetAttackAnim();
+        }
+        z.attackTimer -= 1;
+        if (z.attackTimer <= 0) {
+            z.attackTimer = 25;
+            let p = self.plants.Get(prey);
+            if (p.alive) {
+                p.hp -= 50;
+                if (p.hp <= 0) {
+                    if (p.kind==d.HYPNOSHROOM && p.state!=SLEEP) {
+                        z.hypno = true;
+                        z.state = WALK;
+                        z.SetWalkAnim();
+                    }
+                    self.KillPlant(prey);
+                }
+                if (p.alive && p.kind==d.GARLIC && z.targetRow==z.row) {
+                    var next = z.row;
+                    if (z.row==0) { next = 1; }
+                    else if (z.row==self.rows-1) { next = z.row-1; }
+                    else {
+                        var dir: int64 = -1;
+                        if (self.Rand()%2==0) { dir = 1; }
+                        next = z.row + dir;
+                    }
+                    if (d.PlotType(self.bg,next)!=0) { z.targetRow = next; }
+                }
+            }
+            if (z.state==ZATTACK) { z.SetAttackAnim(); }
+        }
+        z.AdvanceAnim();
+        return;
+    }
+    if (z.state==ZATTACK) { z.state = WALK; z.SetWalkAnim(); }
+    var divisor: int64 = 3000;
+    if (z.slow > 0) { divisor = 6000; }
+    z.moveAcc += z.speed;
+    if (z.moveAcc >= divisor) {
+        z.moveAcc -= divisor;
+        z.x -= 1;
+        if (z.kind==d.Z_ZOMBONI) {
+            var j: int32 = 0;
+            while (j < self.plants.Len()) {
+                let p = self.plants.Get(j);
+                if (p.alive && p.row==z.row && p.kind!=d.SPIKEWEED && p.kind!=d.GRAVE &&
+                    p.kind!=d.HOLE && p.kind!=d.ICEFROZENPLOT &&
+                    z.x <= p.x+30 && z.x+z.ZombieWidth() >= p.x-30) {
+                    p.hp = 0;
+                    self.KillPlant(j);
+                }
+                j += 1;
+            }
+            let col = d.CellCol(self.bg,z.x+40);
+            if (col>=0 && col<9 && self.PlantAt(z.row,col,d.ICEFROZENPLOT)<0 &&
+                self.CellPlantCount(z.row,col)==0) {
+                let slot = self.FreePlant();
+                if (slot >= 0) {
+                    self.plants.Set(slot,new Plant {alive:true,kind:d.ICEFROZENPLOT,row:z.row,col:col,
+                        x:d.MapCellX(self.bg,col),y:d.MapCellY(self.bg,z.row),hp:d.PlantHp(d.ICEFROZENPLOT),
+                        timer:1500,timer2:0,state:IDLE,anim:0,frame:0,extra:0,armed:false,
+                        boomed:false,target:-1});
+                }
+            }
+        }
+        if (z.targetRow != z.row) {
+            let goal = d.MapCellY(self.bg,z.targetRow);
+            if (z.y < goal) { z.y += 3; }
+            else if (z.y > goal) { z.y -= 3; }
+            if (Abs(z.y-goal) <= 3) { z.y = goal; z.row = z.targetRow; }
+        }
+    }
+    if (z.state==WALK && (z.anim != "" || z.frame==0)) {
+        // Keep animation aligned with speed and helmet state.
+        let expected = z.anim;
+        z.SetWalkAnim();
+        if (expected != z.anim) { z.frame = 0; }
+    }
+    z.AdvanceAnim();
+    if (z.x + z.ZombieWidth() < -20 && !z.lostHead) { self.result = 2; }
+}
+
+    fn StepEnvironment() {
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (!p.alive) { i += 1; continue; }
+        if (p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT) {
+            p.timer -= 1;
+            if (p.timer <= 0) { p.alive = false; }
+        }
+        i += 1;
+    }
+}
+
+    fn StepCars() {
+    var r: int64 = 0;
+    while (r < self.rows) {
+        let car = self.cars.Get(r as int32);
+        if (car.dead) { r += 1; continue; }
+        if (!car.active) {
+            var i: int32 = 0;
+            while (i < self.zombies.Len()) {
+                let z = self.zombies.Get(i);
+                if (z.alive && z.row==r && z.state!=DIE && z.state!=BOOMDIE && z.x <= car.x+65) {
+                    car.active = true;
+                    break;
+                }
+                i += 1;
+            }
+        }
+        if (car.active) {
+            car.x += 5;
+            var i: int32 = 0;
+            while (i < self.zombies.Len()) {
+                let z = self.zombies.Get(i);
+                if (z.alive && z.row==r && z.state!=DIE && z.state!=BOOMDIE && z.x <= car.x+65) {
+                    z.hp = 0;
+                    z.state = BOOMDIE;
+                    z.boom = true;
+                    z.frame = 0;
+                    z.animTimer = 5;
+                    z.interval = 5;
+                }
+                i += 1;
+            }
+            if (car.x > 830) { car.dead = true; car.active = false; }
+        }
+        r += 1;
+    }
+}
+
+    fn CheckResult() {
+    if (self.result != 0) { return; }
+    if (self.waveNum < d.LevelFlags(self.level)*10) { return; }
+    var alive: int64 = 0;
+    var i: int32 = 0;
+    while (i < self.zombies.Len()) {
+        let z = self.zombies.Get(i);
+        if (z.alive && z.state!=DIE && z.state!=BOOMDIE) { alive += 1; }
+        i += 1;
+    }
+    if (alive == 0 && self.endBonus) { self.result = 1; }
+}
+
+    pub fn Step(dt_ticks: int64) {
+    var n: int64 = 0;
+    while (n < dt_ticks && self.result == 0) {
+        self.tick += 1;
+        var c: int32 = 0;
+        while (c < self.cooldowns.Len()) {
+            if (self.cooldowns.Get(c) > 0) { self.cooldowns.Set(c,self.cooldowns.Get(c)-1); }
+            c += 1;
+        }
+        self.StepSun();
+        self.StepWaves();
+        self.StepBullets();
+        var i: int32 = 0;
+        while (i < self.plants.Len()) { self.StepPlant(i); i += 1; }
+        i = 0;
+        while (i < self.zombies.Len()) { self.StepZombie(i); i += 1; }
+        i = 0;
+        while (i < self.plants.Len()) {
+            self.StepRepeaterSecond(i);
+            i += 1;
+        }
+        self.HitBullets();
+        self.StepEnvironment();
+        self.StepCars();
+        self.CheckResult();
+        n += 1;
+    }
+}
+
+    pub fn Hash() -> int64 {
+    var h = Mix(7,self.tick);
+    h = Mix(h,self.sun);
+    h = Mix(h,self.result);
+    h = Mix(h,self.waveNum);
+    h = Mix(h,self.rng);
+    h = Mix(h,self.hugeWave);
+    var i: int32 = 0;
+    while (i < self.plants.Len()) {
+        let p = self.plants.Get(i);
+        if (p.alive) {
+            h = Mix(h,p.kind);
+            h = Mix(h,p.row*9+p.col);
+            h = Mix(h,p.hp);
+            h = Mix(h,p.state);
+            h = Mix(h,p.timer);
+        }
         i += 1;
     }
     i = 0;
-    while (i < s.spawned) {
-        let f = s.foes.Get(i as int32);
-        h = Mix(h, f.kind);
-        h = Mix(h, f.hp);
-        h = Mix(h, f.row);
-        h = Mix(h, f.x);
-        h = Mix(h, f.slow);
-        h = Mix(h, f.bite);
+    while (i < self.zombies.Len()) {
+        let z = self.zombies.Get(i);
+        if (z.alive) {
+            h = Mix(h,z.kind);
+            h = Mix(h,z.row);
+            h = Mix(h,z.x);
+            h = Mix(h,z.hp);
+            h = Mix(h,z.helmet);
+            h = Mix(h,z.state);
+        }
+        i += 1;
+    }
+    i = 0;
+    while (i < self.bullets.Len()) {
+        let b = self.bullets.Get(i);
+        if (b.alive) {
+            h = Mix(h,b.kind);
+            h = Mix(h,b.x);
+            h = Mix(h,b.y);
+        }
         i += 1;
     }
     return h;
 }
+
+}
+
+fn Mix(h: int64,v: int64) -> int64 {
+    return (h*1000003+v) % 2147483647;
+}
+
+fn Abs(v: int64) -> int64 {
+    if (v < 0) { return -v; }
+    return v;
+}
+
+
+fn NewPlant(kind: int64,row: int64,col: int64,x: int64,y: int64,sleeping: bool) -> Plant {
+    let hp = d.PlantHp(kind);
+    var state: int64 = IDLE;
+    var timer: int64 = 0;
+    if (sleeping) { state = SLEEP; }
+    if (kind==d.SUNFLOWER || kind==d.SUNSHROOM) { timer = 300; }
+    if (kind==d.POTATOMINE) { state = CHARGE; timer = 750; }
+    if (kind==d.CHERRYBOMB) { state = CHARGE; timer = 35; }
+    if (kind==d.JALAPENO) { state = CHARGE; timer = 40; }
+    if (kind==d.ICESHROOM) { state = CHARGE; timer = 55; }
+    if (kind==d.DOOMSHROOM) { state = CHARGE; timer = 50; }
+    if (kind==d.COFFEEBEAN) { state = CHARGE; timer = 68; }
+    if (kind==d.GRAVEBUSTER) { state = CHARGE; timer = 215; }
+    return new Plant {alive:true,kind:kind,row:row,col:col,x:x,y:y,hp:hp,timer:timer,
+        timer2:0,state:state,anim:0,frame:0,extra:0,armed:false,boomed:false,target:-1};
+}
+
+fn NewZombie(kind: int64,row: int64,x: int64,y: int64) -> Zombie {
+    return new Zombie {alive:true,kind:kind,row:row,targetRow:row,x:x,y:y,
+        hp:d.ZombieBodyHp(kind),helmet:d.ZombieHelmetHp(kind),helmet2:d.ZombieHelmet2Hp(kind),
+        state:WALK,folder:d.ZombieFolder(kind),anim:"",frame:0,animTimer:0,interval:8,
+        speed:d.ZombieSpeed(kind),moveAcc:0,attackTimer:0,slow:0,freeze:0,lostHead:false,
+        hypno:false,swimming:false,jumping:false,jumped:false,jumpX:0,paperRip:false,
+        boom:false,prey:-1};
+}
+
+fn AllowedZombies(level: int64) -> List<int64> {
+    let out: List<int64> = List.New();
+    var z: int64 = 0;
+    while (z <= d.Z_SNORKEL) {
+        if (d.LevelAllows(level,z)) { out.Push(z); }
+        z += 1;
+    }
+    return out;
+}
+
+fn MinZombieCost(list: List<int64>) -> int64 {
+    var best: int64 = 1000;
+    var i: int32 = 0;
+    while (i < list.Len()) {
+        let c = d.ZombieLevelCost(list.Get(i));
+        if (c < best) { best = c; }
+        i += 1;
+    }
+    return best;
+}
+
+
+pub fn New(level: int64,selected: List<int64>) -> State {
+    let bg = d.LevelBg(level);
+    let rows = d.MapRows(bg);
+    let plants: List<Plant> = List.New();
+    let zombies: List<Zombie> = List.New();
+    let bullets: List<Bullet> = List.New();
+    let suns: List<Sun> = List.New();
+    let cars: List<Car> = List.New();
+    let cooldowns: List<int64> = List.New();
+    let waves: List<WaveSpec> = List.New();
+    var i: int64 = 0;
+    while (i < 128) {
+        plants.Push(new Plant {alive:false,kind:0,row:0,col:0,x:0,y:0,hp:0,timer:0,
+            timer2:0,state:IDLE,anim:0,frame:0,extra:0,armed:false,boomed:false,target:-1});
+        i += 1;
+    }
+    i = 0;
+    while (i < 80) {
+        zombies.Push(new Zombie {alive:false,kind:0,row:0,targetRow:0,x:0,y:0,hp:0,
+            helmet:0,helmet2:0,state:WALK,folder:"NormalZombie",anim:"",frame:0,animTimer:0,
+            interval:8,speed:1000,moveAcc:0,attackTimer:0,slow:0,freeze:0,lostHead:false,
+            hypno:false,swimming:false,jumping:false,jumped:false,jumpX:0,paperRip:false,
+            boom:false,prey:-1});
+        i += 1;
+    }
+    i = 0;
+    while (i < 96) {
+        bullets.Push(new Bullet {alive:false,kind:B_PEA,x:0,y:0,row:0,vx:0,vy:0,
+            damage:0,effect:0,explosion:0,passed:-1});
+        i += 1;
+    }
+    i = 0;
+    while (i < 32) {
+        suns.Push(new Sun {alive:false,x:0,y:0,tx:0,ty:0,value:25,timer:0});
+        i += 1;
+    }
+    i = 0;
+    while (i < rows) {
+        cars.Push(new Car {x:-45,y:d.MapCellY(bg,i)+20,row:i,active:false,dead:false});
+        i += 1;
+    }
+    let chosen: List<int64> = List.New();
+    i = 0;
+    while (i < selected.Len()) {
+        cooldowns.Push(0);
+        chosen.Push(selected.Get(i as int32));
+        i += 1;
+    }
+    let s = new State {tick:0,sun:d.LevelInitSun(level),result:0,level:level,bg:bg,rows:rows,
+        rng:(level*1000003+42719)%2147483647,waveNum:0,waveTime:0,waveZombies:0,
+        spawnCursor:0,hugeWave:-1000,fallenSun:0,sunTimer:0,endBonus:false,
+        selected:chosen,cooldowns:cooldowns,plants:plants,zombies:zombies,
+        bullets:bullets,suns:suns,cars:cars,waves:waves};
+    s.BuildWaves();
+    s.sunTimer = 212 + (s.Rand()%138);
+    s.PlaceInitialGraves();
+    return s;
+}
+
+
+
+
+
+
+// Returns first matching plant slot in the cell, or -1. kind -1 matches any.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn ClipInt(v: int64,lo: int64,hi: int64) -> int64 {
+    if (v < lo) { return lo; }
+    if (v > hi) { return hi; }
+    return v;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

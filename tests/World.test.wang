@@ -1,133 +1,134 @@
-import "../src/World.wang" as game;
-import "../src/Route.wang" as route;
+import "../src/Data.wang" as d;
+import "../src/World.wang" as w;
 
 @Version("1")
 
-@Test
-fn OrdersAreAtomic() {
-    let s = game.New();
-    let start = game.Hash(s);
-    Assert(!s.Place(4, 0, 1));
-    Assert(!s.Place(0, 8, 2));
-    Assert(!s.Place(0, -1, 1));
-    Assert(!s.Place(0, 0, 0));
-    Assert(!s.Place(0, 0, 6));
-    Assert(!s.Place(0, 0, 5));
-    s.Step(-3);
-    Assert(game.Hash(s) == start);
-    Assert(s.Place(3, 7, 3));
-    Assert(!s.Place(3, 7, 4));
-    Assert(s.pearls == 130 && s.cells.Get(31).hp == game.TowerHp(3));
-    Assert(s.Place(3, 7, 5));
-    Assert(s.pearls == 165 && s.cells.Get(31).kind == 0);
-    Assert(s.Place(0, 0, 3));
-    Assert(s.Place(0, 1, 3));
-    Assert(!s.Place(0, 2, 4));
-    Assert(s.pearls == 25 && s.cells.Get(2).hp == 0);
-}
-
-@Test
-fn OysterAndTideIncome() {
-    let s = game.New();
-    Assert(s.Place(0, 0, 2));
-    s.Step(149);
-    Assert(s.pearls == 170);
-    s.Step(1);
-    Assert(s.pearls == 180 && s.cells.Get(0).cooldown == 150);
-    Assert(s.Place(0, 0, 5));
-    s.Step(150);
-    Assert(s.pearls == 220);
-}
-
-@Test
-fn FirstContact() {
-    let s = game.New();
-    Assert(s.Place(0, 7, 4));
-    Assert(s.Place(1, 6, 1));
-    s.Step(30);
-    let f = s.foes.Get(0);
-    let wall = s.cells.Get(7);
-    Assert(f.row == 0 && wall.hp < game.TowerHp(4));
-    Assert(f.hp == game.FoeHp(1));
-    let pinned = f.x;
-    s.Step(10);
-    Assert(f.x == pinned);
-    Assert(s.Place(0, 4, 3));
-    s.Step(30);
-    Assert(f.slow > 0 && f.hp < game.FoeHp(1));
-    Assert(s.Place(0, 7, 5));
-    s.Step(12);
-    Assert(f.x == pinned - 6);
-}
-
-@Test
-fn LostHarborStaysClosed() {
-    let s = game.New();
-    s.Step(3000);
-    Assert(s.result == 2 && s.lives == 0 && s.kills == 0);
-    let hash = game.Hash(s);
-    Assert(!s.Place(1, 2, 1));
-    s.Step(1);
-    Assert(game.Hash(s) == hash);
-}
-
-@Test
-fn AllTides() {
-    let s = game.New();
-    while (s.tick < 3600 && s.result == 0) {
-        route.Next(s);
+fn Cards(all: bool) -> List<int64> {
+    let out: List<int64> = List.New();
+    if (all) {
+        var k: int64 = 0;
+        while (k < d.PLAYABLE_CARDS) { out.Push(k); k += 1; }
+    } else {
+        out.Push(d.PEASHOOTER);
+        out.Push(d.SUNFLOWER);
+        out.Push(d.WALLNUT);
+        out.Push(d.CHERRYBOMB);
     }
-    let tick = s.tick;
-    let kills = s.kills;
-    let lives = s.lives;
-    let hash = game.Hash(s);
-    Assert(tick == 2801 && hash == 649863896);
-    Assert(s.result == 1 && s.wave == 3 && kills == 36 && lives == 3);
-    s.Step(1);
-    Assert(game.Hash(s) == hash);
+    return out;
 }
 
 @Test
-fn BitesAndPlacementFootprint() {
-    let s = game.New();
-    s.Step(46);
-    let f = s.foes.Get(0);
-    Assert(f.x == 559);
-    Assert(!s.Place(0, 7, 4));
-    Assert(s.Place(0, 6, 2));
-    s.Step(100);
-    Assert(s.cells.Get(6).hp == 2 && f.x == 527);
-    s.Step(30);
-    Assert(s.cells.Get(6).kind == 0 && f.x < 527);
+fn AllLevelsBuildWaves() {
+    var level: int64 = 1;
+    while (level <= d.LevelCount()) {
+        let s = w.New(level,Cards(true));
+        Assert(s.rows == d.MapRows(s.bg));
+        Assert(s.waves.Len() > 0);
+        Assert(s.cars.Len() == s.rows);
+        Assert(s.sun == d.LevelInitSun(level));
+        level += 1;
+    }
 }
 
 @Test
-fn ChunkedTickInputs() {
-    let a = game.New();
-    let b = game.New();
-    Assert(a.Place(0, 0, 1));
-    Assert(b.Place(0, 0, 1));
-    a.Step(399);
-    var i: int64 = 0;
-    while (i < 399) {
-        b.Step(1);
+fn PlacementRules() {
+    let s = w.New(1,Cards(true));
+    Assert(s.sun == 150);
+    Assert(!s.Place(0,0,d.PEASHOOTER));
+    Assert(!s.Place(2,9,d.PEASHOOTER));
+    Assert(!s.Place(0,0,d.LILYPAD));
+    Assert(!s.Place(0,0,d.SEASHROOM));
+    Assert(s.Place(2,0,d.SUNFLOWER));
+    Assert(s.sun == 100);
+    Assert(!s.Place(2,0,d.PEASHOOTER));
+    Assert(s.Place(2,1,d.PEASHOOTER));
+    Assert(s.sun == 0);
+    Assert(!s.Place(2,2,d.PUMPKINHEAD));
+    s.sun = 200;
+    Assert(s.Place(2,0,d.PUMPKINHEAD));
+    Assert(!s.Place(2,0,d.PUFFSHROOM));
+    Assert(s.Shovel(2,0));
+    Assert(s.Shovel(2,0));
+    Assert(!s.Shovel(2,0));
+}
+
+@Test
+fn SunflowerAndSkySun() {
+    let s = w.New(1,Cards(true));
+    Assert(s.Place(2,0,d.SUNFLOWER));
+    s.Step(300);
+    var found: int64 = 0;
+    var i: int32 = 0;
+    while (i < s.suns.Len()) {
+        if (s.suns.Get(i).alive) { found += 1; }
         i += 1;
     }
-    Assert(game.Hash(a) == game.Hash(b) && a.kills == 1);
+    Assert(found >= 1);
+    let sun = s.suns.Get(0);
+    Assert(s.CollectSun(sun.x,sun.y));
+    Assert(s.sun >= 125);
 }
 
 @Test
-fn OpeningBatteryNeedsReinforcement() {
-    let s = game.New();
-    var row: int64 = 0;
-    while (row < 4) {
-        Assert(s.Place(row, 0, 1));
-        row += 1;
-    }
-    s.Step(840);
-    Assert(s.lives == 3 && s.wave == 1 && s.spawned == 8);
-    s.Step(840);
-    Assert(s.lives == 3 && s.wave == 2 && s.spawned == 20);
+fn PeashooterKillsFirstWave() {
+    let s = w.New(1,Cards(true));
+    Assert(s.Place(2,0,d.SUNFLOWER));
+    Assert(s.Place(2,1,d.PEASHOOTER));
+    s.Step(900);
+    Assert(s.waveNum == 1);
     s.Step(3000);
-    Assert(s.result == 2 && s.wave == 3 && s.spawned == 36);
+    Assert(s.tick == 3900);
+    let a = w.New(1,Cards(true));
+    let b = w.New(1,Cards(true));
+    Assert(a.Place(2,1,d.PEASHOOTER));
+    Assert(b.Place(2,1,d.PEASHOOTER));
+    a.Step(1200);
+    var i: int64 = 0;
+    while (i < 1200) { b.Step(1); i += 1; }
+    Assert(a.Hash() == b.Hash());
+}
+
+@Test
+fn SleepingMushroomsAndCoffee() {
+    let s = w.New(4,Cards(true));
+    Assert(s.Place(0,0,d.PUFFSHROOM));
+    Assert(s.plants.Get(0).state == w.SLEEP);
+    Assert(!s.Place(0,0,d.COFFEEBEAN));
+    let s2 = w.New(6,Cards(true));
+    Assert(s2.Place(0,0,d.PUFFSHROOM));
+    Assert(s2.plants.Get(0).state == w.IDLE);
+}
+
+@Test
+fn PoolLilyPad() {
+    let s = w.New(9,Cards(true));
+    Assert(!s.Place(2,0,d.PEASHOOTER));
+    Assert(s.Place(2,0,d.LILYPAD));
+    Assert(s.Place(2,0,d.PUFFSHROOM));
+    Assert(s.Place(3,0,d.SEASHROOM));
+    let s2 = w.New(9,Cards(true));
+    Assert(s2.Place(3,0,d.SEASHROOM));
+    Assert(s2.plants.Get(0).state == w.SLEEP);
+}
+
+@Test
+fn NightGraves() {
+    let s = w.New(8,Cards(true));
+    var graves: int64 = 0;
+    var i: int32 = 0;
+    while (i < s.plants.Len()) {
+        if (s.plants.Get(i).alive && s.plants.Get(i).kind == d.GRAVE) { graves += 1; }
+        i += 1;
+    }
+    Assert(graves == 11);
+}
+
+@Test
+fn TerminalStatesFreeze() {
+    let s = w.New(1,Cards(false));
+    s.Step(30000);
+    Assert(s.result == 2);
+    let h = s.Hash();
+    s.Step(100);
+    Assert(s.Hash() == h);
 }

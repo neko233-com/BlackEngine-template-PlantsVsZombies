@@ -1,0 +1,83 @@
+import fs;
+import "../src/Draw.wang" as draw;
+import "../src/Art.wang" as art;
+import "../src/Controls.wang" as play;
+import "../src/Data.wang" as d;
+import "../src/Ink.wang" as ink;
+import "../src/Letters.wang" as letters;
+
+@Version("1")
+
+fn assert_false(path: string) {
+    Assert(!fs.exists(path));
+}
+
+@Test
+fn NoHistoricalTidewatchArt() {
+    assert_false("assets/art/Cast.png");
+    assert_false("assets/art/Garden.png");
+    assert_false("assets/art/Cast.rgba");
+    assert_false("assets/art/Garden.rgba");
+    assert_false("assets/type/Harbor.mask");
+}
+
+@Test
+fn OriginalAssetsDecode() {
+    let s=art.New();
+    Assert(s.Verify("assets/art/Screen/MainMenu.png") == 900*600);
+    Assert(s.Verify("assets/art/Screen/HelpScreen.png") == 613*399);
+    Assert(s.Verify("assets/art/Backgrounds/Day.png") == 1400*600);
+    Assert(s.Verify("assets/art/Backgrounds/Triple.png") == 1400*600);
+    Assert(s.Verify("assets/art/Cards/CardPeashooter.png") == 100*140);
+    Assert(s.Verify("assets/art/Plants/Peashooter/Peashooter_0.png") == 71*71);
+    Assert(s.Verify("assets/art/Zombies/NormalZombie/Zombie/Zombie_0.png") == 166*144);
+    Assert(s.Verify("assets/art/Bullets/PeaNormal/PeaNormal_0.png") == 56*34);
+}
+
+@Test
+fn AllCardAssetsExist() {
+    let s=art.New();
+    var k: int64=0;
+    while (k < d.PLAYABLE_CARDS) {
+        Assert(s.Verify(s.CardPath(d.PlantName(k))) == 100*140);
+        k += 1;
+    }
+}
+
+@Test
+fn ZombieAnimationsExist() {
+    let s=art.New();
+    var z: int64=0;
+    while (z <= d.Z_SNORKEL) {
+        let folder=d.ZombieFolder(z);
+        let anim=d.ZombieWalkAnim(z);
+        let key=s.ZombieKey(folder,anim);
+        let dir=s.ZombieDir(folder,anim);
+        Assert(s.FrameCount(key,dir,anim) > 0);
+        z += 1;
+    }
+}
+
+@Test
+fn SunSpriteDrawsWithoutCrash() {
+    let s=play.New("en");
+    s.StartChoose(1);
+    var k: int64=0;
+    while (k<10) { s.selected.Push(k); k += 1; }
+    s.StartPlay();
+    s.state.Step(300);
+    Assert(s.state.suns.Get(0).alive);
+    draw.Draw(s);
+    Assert(s.canvas.rgba[0]>=0);
+}
+
+@Test
+fn CanvasPresentsNativeResolution() {
+    let c=ink.New();
+    c.Clear(0x123456);
+    c.Present();
+    Assert(c.rgba.Len()==800*600*4);
+    Assert(c.rgba[0]==0x12 && c.rgba[1]==0x34 && c.rgba[2]==0x56 && c.rgba[3]==255);
+    let last=(800*600*4-4) as int32;
+    Assert(c.rgba[last]==0x12 && c.rgba[last+3]==255);
+}

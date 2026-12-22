@@ -1,18 +1,31 @@
-# 本机实测记录
+# 验证记录
 
-2026-12-22，macOS，Apple M4，PowerShell 7.7，Wang 本机编译器，wang-gui v0.4.0。
+日期：2026-12-23（macOS 宿主，Apple M4，wang-gui v0.4.0）。
 
-| 项目 | 实测结果 |
-| --- | --- |
-| 工程入口 | BE project-graph 和 read-scene 通过，main 组指向 assets/main.scene |
-| 编译 | 离线和窗口入口的严格所有权检查与 native AOT 构建通过 |
-| 增量回归 | [战斗](../tests/World.test.wang) 8 项、[操作](../tests/Controls.test.wang) 3 项、[窗口换算](../window/tests/Viewport.test.wang) 2 项，VM 与 native 各 13 项通过 |
-| 通关回放 | 2801 tick，36 击退，3 心，VM 和 native 终局哈希均为 649863896 |
-| 连续对局 | 120 局共 168930 tick，40 胜、80 负。交替运行通关、空盘和密集点击，验证重开、暂停与终局冻结 |
-| 公开引擎兼容性 | 隔离提取 [BE f7f5921](https://github.com/neko233-com/BlackEngine/tree/f7f5921b009b75d4db1f488cc7e2609e14a21ae6) 所用脚本和 Wang 模块，两个入口通过检查与构建，120 局结果一致 |
-| 原生窗口 | 本地 BE 工作区，OpenGL 客户区 1280×720，141 个加速回放帧，满血胜利 |
-| 画面 | [第 2284 tick](Tidewatch.png) 的 921600 个像素均非黑。离线 PNG 解码回读通过，与 GPU 回读 PNG 的 SHA-256 相同 |
+## 已实测
 
-PNG SHA-256 为 `96B94598D37020DAB249098E90D1926B1B5C615FC1E75B85EB627D173BCE958A`。逻辑画布为 640×360，HD 使用两倍整数缩放。
+- `pwsh -NoProfile -File ./run.ps1 -Mode verify`：工程图/场景校验、全部无窗口测试（VM 与 native）、离线与窗口 AOT 构建通过。
+- `tests/World.test.wang`：8 项通过（VM + native）。覆盖 13 关建波、放置/铲除规则、向日葵与天降阳光、豌豆击杀、泳池睡莲、夜间墓碑、睡觉蘑菇/咖啡豆、终局冻结。
+- `tests/Controls.test.wang`：4 项通过（VM + native）。覆盖菜单→帮助/选项/选卡、选满 10 卡开战、种植与铲子拖拽、暂停冻结与恢复、失败后重选。
+- `tests/Locale.test.wang`：4 项通过（VM + native）。覆盖系统语言解析、回退、50 条文案三语覆盖与字形宽度。
+- `tests/Presentation.test.wang`：6 项通过（VM + native）。覆盖历史主题素材已删除、原版 PNG 解码尺寸、全部卡牌、僵尸动画目录、阳光绘制、800×600 画布输出。
+- `window/tests/Viewport.test.wang`：2 项通过（VM + native）。覆盖 800×600 1:1 映射、等比适配和 50 Hz 时钟累计。
+- `pwsh -NoProfile -File ./run.ps1 -Mode shots -Language zh-CN`：输出并回读 `build/shots/01-Menu.png` 至 `07-Pool.png`，每张非黑像素约 27.6 万–48 万、alpha 全 255、重复绘制 CRC 一致。
+- `pwsh -NoProfile -File ./run.ps1 -Mode soak`：13 个关卡各模拟 3000 tick 并绘制，确定性命中 `hash` 稳定，结果见命令输出。
+- `pwsh -NoProfile -File ./run.ps1 -Mode smoke -Language zh-CN`：真实 OpenGL 800×600 窗口启动成功，GPU 读回纹理 1920000 字节与软件画布逐字节一致；稳定帧平均 `draw≈3.8 ms`、整帧 `≈8.2 ms`（不含 20 ms 节流休眠）。`window/build/shots/PlantsVsZombiesGPU.png` 已落盘。
+- 鼠标输入：`window/src/main.wang --trace` 实机记录到 macOS 的 `key=513/514/516/512` 与 hover 坐标；点击菜单→帮助→返回、选卡 10 张→开战、放置植物均可用。拖拽时 `key=512` 坐标更新已接入 `Pointer(...,false,false)`，修复拖拽期间预览不跟随的问题。
 
-测试使用脚本输入和进程内模拟。未验收实体键鼠、显示器实际呈现、Windows 或 Linux。公开引擎兼容性检查复用了已核验的本地 GUI 缓存，未测试空缓存下载。
+## 性能改动
+
+- 背景与主菜单使用整行字节复制（`Canvas.BlitOpaqueCrop`），替代 800×600 逐像素混合。
+- 1:1 精灵绘制跳过逐像素缩放除法与重复行计算；`alpha=255` 分支避免二次除法。
+- 烘焙字形采样改为定点步进，去掉逐像素整数除法。
+- 实测 30 帧窗口冒烟：稳态平均 `draw=3.8 ms`，整帧 `8.2 ms`，主循环以 20 ms 周期节流（上限 50 FPS，与 50 Hz 模拟一致）。
+
+## 已知限制 / 未验证
+
+- 未接入 pypvz 音频文件，音量按钮仅维护 UI 数值；需后续 Wang 音频解码/播放接入。
+- 未在 Windows、Linux、实体键盘/鼠标、真实多显示器缩放环境实测。
+- 未执行真实用户手动完整通关；13 关当前只验证 3000 tick 模拟与绘制。
+- 部分非中文界面在原版中文位图上叠加本地化文字条（英文/繁体），视觉精细度未逐像素对照原版。
+- `window/wang.lock` 指向外部 `wang-gui v0.4.0`；新机器需 `-Prepare` 或已有对应缓存。

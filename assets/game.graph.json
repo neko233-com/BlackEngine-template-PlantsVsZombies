@@ -2,9 +2,9 @@
   "format":"blackengine.graph/1",
   "default":"main",
   "assets":{
-    "foam":{"texture":"foam.texture.json"},
-    "reef":{"scene":"main.scene"},
-    "water":{"rgb":"137D9C"}
+    "lawn":{"scene":"main.scene"},
+    "day":{"texture":"art/Backgrounds/Day.png"},
+    "sky":{"rgb":"137D9C"}
   },
-  "packages":{"main":["reef","water","foam"]}
+  "packages":{"main":["lawn","day","sky"]}
 }

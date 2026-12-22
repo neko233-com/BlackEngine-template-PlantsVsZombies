@@ -1,4 +1,4 @@
 [package]
-name = "tidewatch"
+name = "plants-vs-zombies"
 version = "0.1.0"
 entry = "src/main.wang"

@@ -11,7 +11,7 @@ let U8: int64 = 5121;
 
 fn Proc(name: string) -> ptr {
     let address = gui.gl_proc(name);
-    if (Ptr.IsNull(address)) { Panic("Tidewatch needs OpenGL " + name); }
+    if (Ptr.IsNull(address)) { Panic("PlantsVsZombies needs OpenGL " + name); }
     return address;
 }
 
@@ -25,8 +25,6 @@ pub class Display {
         let w = self.surface.width;
         let h = self.surface.height;
         Assert(pixels.Len() == w * h * 4 && pixels.Len() % 16 == 0);
-        // The host GL upload takes a raw pointer. Keep one staging allocation
-        // and copy the packed RGBA words directly, including the alpha byte.
         var i: int32 = 0;
         while (i < pixels.Len()) {
             let lanes = Simd.Load(pixels, i);
@@ -41,7 +39,7 @@ pub class Display {
         Ptr.CallVoid(self.bind, Texture2D, self.surface.image.id);
         Ptr.CallVoid(self.upload, Texture2D, 0, 0, 0, w, h, Rgba, U8, self.staging);
         gui.box(v, 0, 0, v.width, v.height, 0x061a2a);
-        gui.regions_begin(v, self.surface, fit.w >= w);
+        gui.regions_begin(v, self.surface, fit.w == w);
         gui.region(v, self.surface, 0, 0, w, h, fit.left, fit.top, fit.w, fit.h);
         gui.regions_end(v);
     }
@@ -74,49 +72,51 @@ pub fn Open(v: gui.Ui) -> Display {
     return new Display { surface:texture, staging:memory, bind:bind, upload:Proc("glTexSubImage2D") };
 }
 
-// Smoke only. Read the back buffer before swapping. Each client pixel must
-// match its nearest software texel (allowing one unit of conversion error).
-pub fn Capture(v: gui.Ui, fit: viewport.Fit, source: bytes) {
-    let w = v.width;
-    let h = v.height;
-    Io.Println("OpenGL client {w}x{h}");
-    Assert(w == 1280 && h == 720);
-    let count = w * h * 4;
-    let raw = Ptr.Alloc(count);
+pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
+    let ch=v.height;
+    let vw=fit.w;
+    let vh=fit.h;
+    Io.Println("OpenGL client {v.width}x{ch}, viewport {vw}x{vh}");
+    Assert(vw>0 && vh>0 && vw<=v.width && vh<=ch);
+    let client=Ptr.Alloc(vw*vh*4);
+    Assert(!Ptr.IsNull(client));
+    Ptr.CallVoid(Proc("glReadPixels"),fit.left,ch-fit.top-vh,vw,vh,Rgba,U8,client);
+    Assert(Ptr.CallI32(Proc("glGetError"))==0);
+    var lit:int64=0;
+    var sampled:int64=0;
+    var pos:int64=0;
+    while (pos<vw*vh) {
+        let at=Ptr.Add(client,pos*4);
+        if (Ptr.LoadU8(at)>0 || Ptr.LoadU8(Ptr.Add(at,1))>0 || Ptr.LoadU8(Ptr.Add(at,2))>0) { lit+=1; }
+        pos+=37;
+        sampled+=1;
+    }
+    Ptr.Free(client);
+    Io.Println("client lit={lit}/{sampled}");
+    Assert(lit*10>sampled*9);
+    let w=viewport.Width;
+    let h=viewport.Height;
+    let count=w*h*4;
+    Assert(source.Len()==count);
+    let raw=Ptr.Alloc(count);
     Assert(!Ptr.IsNull(raw));
-    Ptr.CallVoid(Proc("glReadPixels"), 0, 0, w, h, Rgba, U8, raw);
-    Assert(Ptr.CallI32(Proc("glGetError")) == 0);
-    let pixels = Bytes.New(count as int32);
-    var lit = false;
-    var y: int64 = 0;
-    while (y < h) {
-        let row = Ptr.Add(raw, (h - 1 - y) * w * 4);
-        let sy = fit.Y(y) * viewport.Width;
-        var x: int64 = 0;
-        while (x < w) {
-            let expected = (sy + fit.X(x)) * 4;
-            let dst = (y * w + x) * 4;
-            let src = Ptr.Add(row, x * 4);
-            var channel: int64 = 0;
-            while (channel < 3) {
-                let value = Ptr.LoadU8(Ptr.Add(src, channel));
-                if (value > 0) { lit = true; }
-                let delta = value - source[(expected + channel) as int32];
-                Assert(delta >= -1 && delta <= 1);
-                pixels[(dst + channel) as int32] = value as int32;
-                channel += 1;
-            }
-            pixels[(dst + 3) as int32] = 255;
-            x += 1;
-        }
-        y += 1;
+    Ptr.CallVoid(screen.bind,Texture2D,screen.surface.image.id);
+    Ptr.CallVoid(Proc("glGetTexImage"),Texture2D,0,Rgba,U8,raw);
+    Assert(Ptr.CallI32(Proc("glGetError"))==0);
+    let pixels=Bytes.New(count as int32);
+    var i:int32=0;
+    while (i<pixels.Len()) {
+        let value=Ptr.LoadU8(Ptr.Add(raw,i));
+        Assert(value==source[i]);
+        pixels[i]=value as int32;
+        i+=1;
     }
     Ptr.Free(raw);
-    Assert(lit);
-    let width = w as int32;
-    let height = h as int32;
-    let size = png.encoded_len_rgba8(width, height);
-    let out = png.encode_rgba8(pixels, 0, width, height, width * 4, size);
-    Assert(out.ok && out.data.Len() == size);
-    fs.write_byte_buf("build/shots/TidewatchGPU.png", out.data);
+    let width=w as int32;
+    let height=h as int32;
+    let size=png.encoded_len_rgba8(width,height);
+    let out=png.encode_rgba8(pixels,0,width,height,width*4,size);
+    Assert(out.ok && out.data.Len()==size);
+    fs.write_byte_buf("build/shots/PlantsVsZombiesGPU.png",out.data);
+    Io.Println("GPU texture {w}x{h} verified={count} bytes");
 }

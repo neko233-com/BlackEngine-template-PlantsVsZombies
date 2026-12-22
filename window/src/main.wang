@@ -1,81 +1,143 @@
 import gui;
 import os;
+import "../../src/Locale.wang" as loc;
+import "../../src/Data.wang" as d;
+import "../../src/Controls.wang" as play;
+import "../../src/Draw.wang" as draw;
 import "Display.wang" as display;
 import "Viewport.wang" as viewport;
-import "../../src/Game.wang" as game;
 
 @Version("1")
 
-let CaptureTick: int64 = 2284;
+let CaptureTick: int64 = 2200;
+
+fn ParseInt(text: string) -> int64 {
+    if (text.Len() == 0 || text.Len() > 9) { return -1; }
+    var i: int32 = 0;
+    var v: int64 = 0;
+    while (i < text.Len()) {
+        let d = "0123456789".IndexOf(text.Substr(i, 1));
+        if (d < 0) { return -1; }
+        v = v*10 + d;
+        i += 1;
+    }
+    return v;
+}
+
+fn Demo(s: play.Session,target: int64) {
+    while (s.state.tick < target && s.state.result == 0) {
+        var i: int32 = 0;
+        while (i < s.state.suns.Len()) {
+            let u=s.state.suns.Get(i);
+            if (u.alive) { s.state.CollectSun(u.x,u.y); }
+            i += 1;
+        }
+        let st=s.state;
+        if (st.tick == 0) {
+            st.Place(2,0,d.SUNFLOWER);
+            st.Place(2,1,d.PEASHOOTER);
+        }
+        if (st.tick == 450) { st.Place(2,2,d.PEASHOOTER); }
+        if (st.tick == 900) { st.Place(1,2,d.SNOWPEA); }
+        if (st.tick == 1800) { st.Place(2,3,d.WALLNUT); }
+        s.Tick();
+    }
+}
 
 fn main() {
-    let args = Os.Args();
-    let smoke = args.Len() == 1 && args.Get(0) == "--smoke";
-    if (args.Len() > 0 && !smoke) { Panic("Expected --smoke or no arguments"); }
-    let g = game.New();
-    let board = g.board;
-    let fit = viewport.New();
-    let v = gui.window("Tidewatch", 1280, 720);
-    let screen = display.Open(v);
-    let clock = viewport.NewClock(gui.micros());
-    var frames: int64 = 0;
-    var captured = false;
-    var lastKey: int64 = 0;
-    var lastAt: int64 = 0;
+    let args=Os.Args();
+    var smoke=false;
+    var trace=false;
+    var limitSeconds: int64=0;
+    var tag=os.locale();
+    var startArg: int32=0;
+    var i0: int32=0;
+    while (i0<args.Len()) {
+        let a=args.Get(i0);
+        if (a=="--smoke") { smoke=true; }
+        else if (a=="--trace") { trace=true; }
+        else if (a=="--lang" && i0+1<args.Len()) { tag=args.Get(i0+1); i0+=1; }
+        else if (a=="--seconds" && i0+1<args.Len()) { limitSeconds=ParseInt(args.Get(i0+1)); if (limitSeconds<0) { Panic("Invalid --seconds value"); } i0+=1; }
+        else { Panic("Unknown argument: "+a); }
+        i0+=1;
+    }
+    let lang=loc.Resolve(tag);
+    Io.Println("UI {tag} -> {lang}");
+    let s=play.New(lang);
+    if (smoke) {
+        s.StartChoose(1);
+        var k: int64=0;
+        while (k<10) { s.selected.Push(k); k += 1; }
+        s.StartPlay();
+        Demo(s,CaptureTick);
+    }
+    let fit=viewport.New();
+    let v=gui.window(loc.Text(lang,"title"),viewport.Width,viewport.Height);
+    let screen=display.Open(v);
+    let clock=viewport.NewClock(gui.micros());
+    let begin=gui.micros();
+    var frames: int64=0;
+    var captured: bool=false;
+    var lastKey: int64=0;
+    var lastAt: int64=0;
+    var totalMicros: int64=0;
+    var drawMicros: int64=0;
     while (!v.close) {
-        // gui.begin resets this flag after each presentation.
-        v.sample_hover = true;
+        v.sample_hover=true;
         gui.poll(v);
-        if (v.close || v.key == 27) { break; }
-        let start = gui.micros();
-        let steps = clock.Advance(start);
-        fit.Resize(v.width, v.height);
-        if (fit.w < 1 || fit.h < 1) { Time.SleepMs(25); continue; }
+        if (v.close) { break; }
+        if (limitSeconds>0 && gui.micros()-begin >= limitSeconds*1000000) { break; }
+        let start=gui.micros();
+        let steps=clock.Advance(start);
+        fit.Resize(v.width,v.height);
+        if (fit.w<1 || fit.h<1) { Time.SleepMs(25); continue; }
         if (smoke) {
-            // Advance a legal replay, stopping on a battle frame and on victory.
-            var batch: int64 = 20;
-            while (batch > 0 && board.state.result == 0) {
-                board.DemoTick();
-                if (board.state.tick == CaptureTick) { break; }
-                batch -= 1;
-            }
+            if (s.state.tick < CaptureTick && s.state.result==0) { Demo(s,CaptureTick); }
         } else {
-            if (v.key == 513) {
-                board.Pointer(fit.X(v.host.x), fit.Y(v.host.y), true);
-            } else if (v.host.hover) {
-                board.Pointer(fit.X(v.host.hover_x), fit.Y(v.host.hover_y), false);
+            let x=fit.X(v.host.x);
+            let y=fit.Y(v.host.y);
+            if (trace && (v.key!=0 || v.host.hover)) {
+                Io.Println("event key={v.key} x={v.host.x} y={v.host.y} logical={x},{y} hover={v.host.hover} scene={s.scene}");
             }
-            let key = v.key;
-            if (!v.ctrl && (key == 32 || key == 80 || key == 82 || (key >= 49 && key <= 53))) {
-                // Ignore rapid auto-repeat of pause/restart toggles.
-                if (key != lastKey || start - lastAt > 125000) { board.Key(key); }
-                lastKey = key;
-                lastAt = start;
+            if (v.key==513) { s.Pointer(x,y,true,false); }
+            else if (v.key==516) { s.Pointer(x,y,false,true); }
+            else if (v.key==512) { s.Pointer(x,y,false,false); }
+            else if (v.host.hover) { s.Pointer(fit.X(v.host.hover_x),fit.Y(v.host.hover_y),false,false); }
+            let key=v.key;
+            if (!v.ctrl && (key==27 || key==32 || key==80 || key==82)) {
+                if (key!=lastKey || start-lastAt>125000) { s.Key(key); }
+                lastKey=key;
+                lastAt=start;
             }
-            var i: int64 = 0;
-            while (i < steps) { board.Tick(); i += 1; }
+            var i: int64=0;
+            while (i<steps) { s.Tick(); i += 1; }
+            if (s.quit) { break; }
         }
-        if (!smoke && !board.paused && board.state.result == 0) { g.phase = (clock.fraction as float64)/1000000.0; }
-        g.Draw();
-        screen.Paint(v, fit, g.canvas.rgba);
-        if (smoke && board.state.tick == CaptureTick && !captured) {
-            display.Capture(v, fit, g.canvas.rgba);
-            captured = true;
+        let drawStart=gui.micros();
+        draw.Draw(s);
+        if (frames>=10) {
+            drawMicros += gui.micros()-drawStart;
+        }
+        screen.Paint(v,fit,s.canvas.rgba);
+        if (smoke && s.state.tick>=CaptureTick && !captured) {
+            display.Capture(v,fit,screen,s.canvas.rgba);
+            captured=true;
         }
         gui.present(v);
+        if (frames>=10) { totalMicros += gui.micros()-start; }
         frames += 1;
         if (smoke) {
-            if (board.state.result != 0 || frames >= 240) { break; }
+            if (captured && frames>=30) { break; }
         } else {
-            let spare = (16667 - (gui.micros() - start)) / 1000;
-            if (spare > 0) { Time.SleepMs(spare as int32); }
+            let spare=(20000-(gui.micros()-start))/1000;
+            if (spare>0) { Time.SleepMs(spare as int32); }
         }
     }
     screen.Close(v);
     gui.shutdown(v);
     if (smoke) {
-        let s = board.state;
-        Io.Println("Tidewatch frames={frames} tick={s.tick} kills={s.kills} lives={s.lives} result={s.result} captured={captured}");
-        Assert(captured && s.result == 1);
+        let st=s.state;
+        Io.Println("PlantsVsZombies frames={frames} tick={st.tick} wave={st.waveNum} result={st.result} captured={captured} drawAvgUs={drawMicros/(frames-10)} totalAvgUs={totalMicros/(frames-10)}");
+        Assert(captured);
     }
 }

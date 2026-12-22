@@ -1,10 +1,10 @@
 @Version("1")
 
-pub let Width: int64 = 640;
-pub let Height: int64 = 360;
+pub let Width: int64 = 800;
+pub let Height: int64 = 600;
+pub let LogicalWidth: int64 = 800;
+pub let LogicalHeight: int64 = 600;
 
-// Keep the same crop for mouse events and drawing. When the client is
-// smaller than one canvas, shrink uniformly to keep every action reachable.
 pub class Fit {
     left: int64;
     top: int64;
@@ -12,17 +12,11 @@ pub class Fit {
     h: int64;
 
     pub fn Resize(width: int64, height: int64) {
-        var scale = width / Width;
-        if (height / Height < scale) { scale = height / Height; }
-        self.w = Width * scale;
-        self.h = Height * scale;
-        if (scale == 0) {
-            self.w = width;
-            self.h = width * Height / Width;
-            if (self.h > height) {
-                self.h = height;
-                self.w = height * Width / Height;
-            }
+        self.w = width;
+        self.h = width*Height/Width;
+        if (self.h>height) {
+            self.h = height;
+            self.w = height*Width/Height;
         }
         self.left = (width - self.w) / 2;
         self.top = (height - self.h) / 2;
@@ -30,12 +24,12 @@ pub class Fit {
 
     pub fn X(x: int64) -> int64 {
         if (x < self.left || x >= self.left + self.w) { return -1; }
-        return (x - self.left) * Width / self.w;
+        return (x - self.left) * LogicalWidth / self.w;
     }
 
     pub fn Y(y: int64) -> int64 {
         if (y < self.top || y >= self.top + self.h) { return -1; }
-        return (y - self.top) * Height / self.h;
+        return (y - self.top) * LogicalHeight / self.h;
     }
 }
 
@@ -43,7 +37,7 @@ pub fn New() -> Fit {
     return new Fit { left:0, top:0, w:0, h:0 };
 }
 
-// Keep fractional ticks in millionths and bound catch-up after a stall.
+// Fixed 50 Hz simulation clock in millionths of a tick.
 pub class Clock {
     previous: int64;
     fraction: int64;
@@ -52,9 +46,9 @@ pub class Clock {
         let elapsed = now-self.previous;
         if (elapsed <= 0) { return 0; }
         self.previous = now;
-        let units = (elapsed%1000000)*30+self.fraction;
+        let units = (elapsed%1000000)*50+self.fraction;
         self.fraction = units%1000000;
-        if (elapsed >= 1000000 || units/1000000 > 8) { return 8; }
+        if (elapsed >= 1000000 || units/1000000 > 5) { return 5; }
         return units/1000000;
     }
 }

@@ -1,100 +1,256 @@
-import "../../BlackEngine/src/ui/Event.wang" as ui;
-import "World.wang" as world;
-import "Route.wang" as route;
-
+import "Art.wang" as art;
+import "Data.wang" as d;
+import "Ink.wang" as ink;
+import "Letters.wang" as letters;
+import "World.wang" as w;
 @Version("1")
 
-pub class Board {
-    state: world.State;
-    ready: bool;
-    paused: bool;
-    tool: int64;
-    hover: int64;
-    card: int64;
-    action: bool;
-    notice: string;
-    remain: int64;
-    pulse: int64;
-    age: int64;
+pub let SCENE_MENU: int64 = 0;
+pub let SCENE_HELP: int64 = 1;
+pub let SCENE_CHOOSE: int64 = 2;
+pub let SCENE_PLAY: int64 = 3;
+pub let SCENE_VICTORY: int64 = 4;
+pub let SCENE_LOSE: int64 = 5;
+pub let SCENE_AWARD: int64 = 6;
 
-    fn Restart() {
-        self.state = world.New();
-        self.ready = true;
-        self.paused = false;
-        self.tool = 1;
-        self.hover = -1;
-        self.card = 0;
-        self.action = false;
-        self.remain = 0;
-        self.age = 0;
+fn Hit(x: int64,y: int64,rx: int64,ry: int64,rw: int64,rh: int64) -> bool {
+    return x >= rx && x <= rx+rw && y >= ry && y <= ry+rh;
+}
+
+pub class Session {
+    store: art.Store;
+    canvas: ink.Canvas;
+    lang: string;
+    scene: int64;
+    mode: int64;
+    level: int64;
+    state: w.State;
+    selected: List<int64>;
+    volume: int64;
+    hoverX: int64;
+    hoverY: int64;
+    menuAnim: int64;
+    menuTimer: int64;
+    optionOpen: bool;
+    pauseOpen: bool;
+    dragCard: int64;
+    dragShovel: bool;
+    quit: bool;
+    trophies: int64;
+
+    fn ClearInteraction() {
+        self.dragCard = -1;
+        self.dragShovel = false;
+        self.optionOpen = false;
+        self.pauseOpen = false;
+        self.menuAnim = 0;
+        self.menuTimer = 0;
+    }
+
+    fn StartChoose(level: int64) {
+        self.level = level;
+        let fresh: List<int64> = List.New();
+        self.selected = fresh;
+        self.state = w.New(level,self.selected);
+        self.scene = SCENE_CHOOSE;
+        self.ClearInteraction();
+    }
+
+    fn StartPlay() {
+        self.state = w.New(self.level,self.selected);
+        self.scene = SCENE_PLAY;
+        self.ClearInteraction();
+    }
+
+    fn MenuClick(x: int64,y: int64) {
+        if (self.optionOpen) {
+            if (Hit(x,y,220,440,376,96)) { self.optionOpen = false; }
+            else if (Hit(x,y,450,250,43,45)) { self.volume += 5; if (self.volume > 100) { self.volume = 100; } }
+            else if (Hit(x,y,500,250,43,45)) { self.volume -= 5; if (self.volume < 0) { self.volume = 0; } }
+            return;
+        }
+        if (self.menuAnim > 0) { return; }
+        if (Hit(x,y,400,60,330,144)) {
+            self.mode = 0;
+            self.menuAnim = 1;
+            self.menuTimer = 0;
+            return;
+        }
+        if (Hit(x,y,397,175,317,135)) {
+            self.mode = 1;
+            self.StartChoose(2);
+            return;
+        }
+        if (Hit(x,y,560,490,89,34)) { self.optionOpen = true; return; }
+        if (Hit(x,y,653,520,53,24)) { self.scene = SCENE_HELP; return; }
+        if (Hit(x,y,730,507,52,30)) { self.quit = true; return; }
+    }
+
+    fn ChooseClick(x: int64,y: int64) {
+        if (self.pauseOpen) { self.GameMenuClick(x,y); return; }
+        if (Hit(x,y,690,0,119,34)) { self.pauseOpen = true; return; }
+        var i: int32 = 0;
+        while (i < self.selected.Len()) {
+            let c = i as int64;
+            let cx = 77 + c*51;
+            if (Hit(x,y,cx,8,50,70)) {
+                self.selected.Remove(i);
+                i -= 1;
+                return;
+            }
+            i += 1;
+        }
+        var idx: int64 = -1;
+        if (y >= 122 && y <= 122 + 4*69 + 70) {
+            let row = (y-122)/69;
+            let col = (x-22)/53;
+            if (col >= 0 && col < 8 && row >= 0 && row < 4 &&
+                Hit(x,y,22+col*53,122+row*69,50,70)) {
+                idx = row*8 + col;
+            }
+        }
+        if (idx >= 0 && idx < d.PLAYABLE_CARDS && self.selected.Len() < 10) {
+            var exists: bool = false;
+            var j: int32 = 0;
+            while (j < self.selected.Len()) {
+                if (self.selected.Get(j) == idx) { exists = true; }
+                j += 1;
+            }
+            if (!exists) { self.selected.Push(idx); }
+        }
+        if (self.selected.Len() >= 10 && Hit(x,y,155,547,154,37)) {
+            self.StartPlay();
+        }
+    }
+
+    fn GameMenuClick(x: int64,y: int64) {
+        if (Hit(x,y,220,440,376,96)) { self.pauseOpen = false; return; }
+        if (Hit(x,y,295,325,228,50)) { self.StartChoose(self.level); return; }
+        if (Hit(x,y,299,372,227,47)) {
+            self.scene = SCENE_MENU;
+            self.ClearInteraction();
+            return;
+        }
+        if (Hit(x,y,450,250,43,45)) { self.volume += 5; if (self.volume > 100) { self.volume = 100; } }
+        else if (Hit(x,y,500,250,43,45)) { self.volume -= 5; if (self.volume < 0) { self.volume = 0; } }
+    }
+
+    fn PlayClick(x: int64,y: int64,right: bool) {
+        if (self.pauseOpen) { self.GameMenuClick(x,y); return; }
+        if (right) { self.dragCard = -1; self.dragShovel = false; return; }
+        if (self.state.CollectSun(x,y)) { return; }
+        if (Hit(x,y,690,0,119,34)) { self.pauseOpen = true; return; }
+        let s = self.state;
+        if (self.dragCard < 0 && y >= 8 && y <= 78 && x >= 77 && x < 77 + 51*s.selected.Len()) {
+            let card = (x-77)/51;
+            let cost = d.PlantCost(s.selected.Get(card as int32));
+            if (s.sun >= cost && s.cooldowns.Get(card as int32) == 0) {
+                self.dragCard = card;
+                self.dragShovel = false;
+            }
+            return;
+        }
+        if (self.dragShovel) {
+            if (Hit(x,y,0,87,596,513) && s.Shovel(d.CellRow(s.bg,y),d.CellCol(s.bg,x))) {
+                self.dragShovel = false;
+            }
+            return;
+        }
+        if (self.dragCard >= 0) {
+            if (y < 87 && x < 596) { self.dragCard = -1; return; }
+            let kind = s.selected.Get(self.dragCard as int32);
+            if (s.Place(d.CellRow(s.bg,y),d.CellCol(s.bg,x),kind)) { self.dragCard = -1; }
+            return;
+        }
+        if (Hit(x,y,608,1,85,75)) { self.dragShovel = true; }
+    }
+
+    pub fn Pointer(x: int64,y: int64,pressed: bool,right: bool) {
+        self.hoverX = x;
+        self.hoverY = y;
+        if (!pressed && !right) { return; }
+        if (self.scene==SCENE_MENU) { self.MenuClick(x,y); return; }
+        if (self.scene==SCENE_HELP) {
+            if (Hit(x,y,343,500,111,26)) { self.scene = SCENE_MENU; }
+            return;
+        }
+        if (self.scene==SCENE_CHOOSE) { self.ChooseClick(x,y); return; }
+        if (self.scene==SCENE_PLAY) { self.PlayClick(x,y,right); return; }
+        if (self.scene==SCENE_VICTORY) {
+            if (Hit(x,y,70,555,111,26)) {
+                if (self.mode==0 && self.level < d.LevelCount()) { self.StartChoose(self.level+1); }
+                else { self.StartChoose(self.level); }
+            } else if (Hit(x,y,620,555,111,26)) {
+                self.scene = SCENE_MENU;
+                self.ClearInteraction();
+            }
+            return;
+        }
+        if (self.scene==SCENE_LOSE) {
+            if (Hit(x,y,70,530,111,26)) { self.StartChoose(self.level); }
+            else if (Hit(x,y,620,530,111,26)) {
+                self.scene = SCENE_MENU;
+                self.ClearInteraction();
+            }
+            return;
+        }
+        if (self.scene==SCENE_AWARD && Hit(x,y,343,520,111,26)) {
+            self.scene = SCENE_MENU;
+            self.ClearInteraction();
+        }
     }
 
     pub fn Key(code: int64) {
-        if (code == 82) { self.Restart(); return; }
-        if (self.state.result != 0) {
-            if (code == 32) { self.Restart(); }
+        if (code == 27) {
+            if (self.pauseOpen || self.optionOpen) { self.pauseOpen = false; self.optionOpen = false; }
+            else if (self.scene==SCENE_PLAY) { self.pauseOpen = true; }
+            else if (self.scene==SCENE_MENU) { self.quit = true; }
+            else { self.scene = SCENE_MENU; self.ClearInteraction(); }
             return;
         }
-        if (code == 32 || code == 80) {
-            if (self.ready) { self.ready = false; }
-            else { self.paused = !self.paused; }
-            self.remain = 0;
+        if (code == 80 || code == 32) {
+            if (self.scene==SCENE_PLAY) { self.pauseOpen = !self.pauseOpen; }
+            else if (self.scene==SCENE_CHOOSE && self.pauseOpen) { self.pauseOpen = false; }
             return;
         }
-        if (code >= 49 && code <= 53 && !self.paused) {
-            self.tool = code-48;
-            self.remain = 0;
+        if (code == 82 && (self.scene==SCENE_PLAY || self.scene==SCENE_LOSE)) {
+            self.StartChoose(self.level);
         }
-    }
-
-    pub fn Pointer(x: int64,y: int64,pressed: bool) {
-        self.hover = -1;
-        self.card = 0;
-        self.action = ui.HitRect(x,y,506.0,329.0,125.0,27.0);
-        let modal = ui.HitRect(x,y,261.0,201.0,118.0,27.0);
-        if (self.paused || self.state.result != 0) {
-            if (pressed && (modal || self.action)) { self.Key(32); }
-            return;
-        }
-        if (self.action && pressed) { self.Key(32); return; }
-        if (ui.HitRect(x,y,107.0,5.0,360.0,57.0) && (x-107)%72 < 69) {
-            self.card = (x-107)/72+1;
-            if (pressed) { self.Key(self.card+48); }
-            return;
-        }
-        if (!ui.HitRect(x,y,109.0,76.0,480.0,248.0)) { return; }
-        let col = (x-109)/60;
-        let row = (y-76)/62;
-        self.hover = row*8+col;
-        if (!pressed) { return; }
-        let tool = self.tool;
-        let s = self.state;
-        self.remain = 48;
-        if (s.Place(row,col,tool)) {
-            self.pulse = self.hover;
-            self.age = 12;
-            self.remain = 0;
-            if (tool == 5) { self.notice = "SALVAGED  +50%"; self.remain = 36; }
-        } else if (tool == 5) { self.notice = "SELECT A BUILT TOWER"; }
-        else if (s.cells.Get(self.hover as int32).kind != 0) { self.notice = "OCCUPIED - USE SALVAGE"; }
-        else if (s.pearls < world.Cost(tool)) { self.notice = "NEED MORE PEARLS"; }
-        else { self.notice = "CRAB IN THE WAY"; }
     }
 
     pub fn Tick() {
-        if (self.paused || self.state.result != 0) { return; }
-        if (self.remain > 0) { self.remain -= 1; }
-        if (self.age > 0) { self.age -= 1; }
-        if (!self.ready) { self.state.Step(1); }
-    }
-
-    pub fn DemoTick() {
-        self.ready = false;
-        if (self.state.result == 0) { route.Next(self.state); }
+        if (self.scene==SCENE_MENU && self.menuAnim > 0) {
+            self.menuTimer += 1;
+            if (self.menuTimer >= 160) { self.StartChoose(1); }
+            return;
+        }
+        if (self.scene==SCENE_PLAY && !self.pauseOpen) {
+            self.state.Step(1);
+            if (self.state.result == 1) {
+                self.trophies += 1;
+                if (self.mode == 0 && self.level >= d.LevelCount()) { self.scene = SCENE_AWARD; }
+                else { self.scene = SCENE_VICTORY; }
+                self.ClearInteraction();
+            } else if (self.state.result == 2) {
+                self.scene = SCENE_LOSE;
+                self.ClearInteraction();
+            }
+        }
     }
 }
 
-pub fn New() -> Board {
-    return new Board {state:world.New(),ready:true,paused:false,tool:1,hover:-1,
-        card:0,action:false,notice:"",remain:0,pulse:-1,age:0};
+pub fn New(lang: string) -> Session {
+    let store = art.New();
+    let canvas = ink.New();
+    let initial: List<int64> = List.New();
+    initial.Push(d.PEASHOOTER);
+    initial.Push(d.SUNFLOWER);
+    initial.Push(d.WALLNUT);
+    initial.Push(d.CHERRYBOMB);
+    let state = w.New(1,initial);
+    let selected: List<int64> = List.New();
+    return new Session {store:store,canvas:canvas,lang:lang,scene:SCENE_MENU,mode:0,
+        level:1,state:state,selected:selected,volume:100,hoverX:-1,hoverY:-1,
+        menuAnim:0,menuTimer:0,optionOpen:false,pauseOpen:false,dragCard:-1,
+        dragShovel:false,quit:false,trophies:0};
 }

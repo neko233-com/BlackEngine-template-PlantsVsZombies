@@ -1,0 +1,434 @@
+@Version("1")
+
+// Plant ids follow pypvz PLANT_CARD_INFO order.
+pub let PEASHOOTER: int64 = 0;
+pub let SUNFLOWER: int64 = 1;
+pub let CHERRYBOMB: int64 = 2;
+pub let WALLNUT: int64 = 3;
+pub let POTATOMINE: int64 = 4;
+pub let SNOWPEA: int64 = 5;
+pub let CHOMPER: int64 = 6;
+pub let REPEATERPEA: int64 = 7;
+pub let PUFFSHROOM: int64 = 8;
+pub let SUNSHROOM: int64 = 9;
+pub let FUMESHROOM: int64 = 10;
+pub let GRAVEBUSTER: int64 = 11;
+pub let HYPNOSHROOM: int64 = 12;
+pub let SCAREDYSHROOM: int64 = 13;
+pub let ICESHROOM: int64 = 14;
+pub let DOOMSHROOM: int64 = 15;
+pub let LILYPAD: int64 = 16;
+pub let SQUASH: int64 = 17;
+pub let TANGLEKLEP: int64 = 18;
+pub let THREEPEATER: int64 = 19;
+pub let JALAPENO: int64 = 20;
+pub let SPIKEWEED: int64 = 21;
+pub let TORCHWOOD: int64 = 22;
+pub let TALLNUT: int64 = 23;
+pub let SEASHROOM: int64 = 24;
+pub let STARFRUIT: int64 = 25;
+pub let PUMPKINHEAD: int64 = 26;
+pub let COFFEEBEAN: int64 = 27;
+pub let GARLIC: int64 = 28;
+pub let WALLNUTBOWLING: int64 = 29;
+pub let REDWALLNUTBOWLING: int64 = 30;
+pub let GIANTWALLNUT: int64 = 31;
+pub let GRAVE: int64 = 32;
+pub let HOLE: int64 = 33;
+pub let ICEFROZENPLOT: int64 = 34;
+
+pub let PLAYABLE_CARDS: int64 = 29;
+
+// Zombie ids.
+pub let Z_NORMAL: int64 = 0;
+pub let Z_FLAG: int64 = 1;
+pub let Z_CONE: int64 = 2;
+pub let Z_BUCKET: int64 = 3;
+pub let Z_NEWSPAPER: int64 = 4;
+pub let Z_SCREENDOOR: int64 = 5;
+pub let Z_FOOTBALL: int64 = 6;
+pub let Z_POLE: int64 = 7;
+pub let Z_ZOMBONI: int64 = 8;
+pub let Z_DUCKY: int64 = 9;
+pub let Z_CONE_DUCKY: int64 = 10;
+pub let Z_BUCKET_DUCKY: int64 = 11;
+pub let Z_SNORKEL: int64 = 12;
+
+// Background ids follow pypvz BACKGROUND_*.
+pub let BG_DAY: int64 = 0;
+pub let BG_NIGHT: int64 = 1;
+pub let BG_POOL: int64 = 2;
+pub let BG_FOG: int64 = 3;
+pub let BG_ROOF: int64 = 4;
+pub let BG_ROOFNIGHT: int64 = 5;
+pub let BG_BOWLING: int64 = 6;
+pub let BG_SINGLE: int64 = 7;
+pub let BG_TRIPLE: int64 = 8;
+
+pub fn PlantName(id: int64) -> string {
+    if (id==PEASHOOTER) { return "Peashooter"; }
+    if (id==SUNFLOWER) { return "SunFlower"; }
+    if (id==CHERRYBOMB) { return "CherryBomb"; }
+    if (id==WALLNUT) { return "WallNut"; }
+    if (id==POTATOMINE) { return "PotatoMine"; }
+    if (id==SNOWPEA) { return "SnowPea"; }
+    if (id==CHOMPER) { return "Chomper"; }
+    if (id==REPEATERPEA) { return "RepeaterPea"; }
+    if (id==PUFFSHROOM) { return "PuffShroom"; }
+    if (id==SUNSHROOM) { return "SunShroom"; }
+    if (id==FUMESHROOM) { return "FumeShroom"; }
+    if (id==GRAVEBUSTER) { return "GraveBuster"; }
+    if (id==HYPNOSHROOM) { return "HypnoShroom"; }
+    if (id==SCAREDYSHROOM) { return "ScaredyShroom"; }
+    if (id==ICESHROOM) { return "IceShroom"; }
+    if (id==DOOMSHROOM) { return "DoomShroom"; }
+    if (id==LILYPAD) { return "LilyPad"; }
+    if (id==SQUASH) { return "Squash"; }
+    if (id==TANGLEKLEP) { return "TangleKlep"; }
+    if (id==THREEPEATER) { return "Threepeater"; }
+    if (id==JALAPENO) { return "Jalapeno"; }
+    if (id==SPIKEWEED) { return "Spikeweed"; }
+    if (id==TORCHWOOD) { return "TorchWood"; }
+    if (id==TALLNUT) { return "TallNut"; }
+    if (id==SEASHROOM) { return "SeaShroom"; }
+    if (id==STARFRUIT) { return "StarFruit"; }
+    if (id==PUMPKINHEAD) { return "PumpkinHead"; }
+    if (id==COFFEEBEAN) { return "CoffeeBean"; }
+    if (id==GARLIC) { return "Garlic"; }
+    if (id==GRAVE) { return "Grave"; }
+    if (id==HOLE) { return "Hole"; }
+    if (id==ICEFROZENPLOT) { return "IceFrozenPlot"; }
+    return "Peashooter";
+}
+
+pub fn PlantCost(id: int64) -> int64 {
+    if (id==PEASHOOTER) { return 100; }
+    if (id==SUNFLOWER) { return 50; }
+    if (id==CHERRYBOMB) { return 150; }
+    if (id==WALLNUT) { return 50; }
+    if (id==POTATOMINE) { return 25; }
+    if (id==SNOWPEA) { return 175; }
+    if (id==CHOMPER) { return 150; }
+    if (id==REPEATERPEA) { return 200; }
+    if (id==PUFFSHROOM) { return 0; }
+    if (id==SUNSHROOM) { return 25; }
+    if (id==FUMESHROOM) { return 75; }
+    if (id==GRAVEBUSTER) { return 75; }
+    if (id==HYPNOSHROOM) { return 75; }
+    if (id==SCAREDYSHROOM) { return 25; }
+    if (id==ICESHROOM) { return 75; }
+    if (id==DOOMSHROOM) { return 125; }
+    if (id==LILYPAD) { return 25; }
+    if (id==SQUASH) { return 50; }
+    if (id==TANGLEKLEP) { return 25; }
+    if (id==THREEPEATER) { return 325; }
+    if (id==JALAPENO) { return 125; }
+    if (id==SPIKEWEED) { return 100; }
+    if (id==TORCHWOOD) { return 175; }
+    if (id==TALLNUT) { return 125; }
+    if (id==SEASHROOM) { return 0; }
+    if (id==STARFRUIT) { return 125; }
+    if (id==PUMPKINHEAD) { return 125; }
+    if (id==COFFEEBEAN) { return 75; }
+    if (id==GARLIC) { return 50; }
+    if (id==WALLNUTBOWLING || id==REDWALLNUTBOWLING || id==GIANTWALLNUT) { return 0; }
+    return 0;
+}
+
+// Card recharge converted from pypvz milliseconds to 50 Hz ticks.
+pub fn PlantCooldown(id: int64) -> int64 {
+    if (id==CHERRYBOMB || id==ICESHROOM || id==DOOMSHROOM || id==JALAPENO) { return 2500; }
+    if (id==WALLNUT || id==POTATOMINE || id==HYPNOSHROOM || id==SQUASH || id==TANGLEKLEP) { return 1500; }
+    if (id==TALLNUT || id==SEASHROOM || id==PUMPKINHEAD) { return 1500; }
+    return 375;
+}
+
+pub fn PlantHp(id: int64) -> int64 {
+    if (id==WALLNUT) { return 4000; }
+    if (id==TALLNUT) { return 8000; }
+    if (id==GARLIC) { return 450; }
+    if (id==PUMPKINHEAD) { return 4000; }
+    if (id==CHERRYBOMB || id==JALAPENO || id==ICESHROOM || id==DOOMSHROOM) { return 99999; }
+    if (id==GRAVE || id==HOLE || id==ICEFROZENPLOT) { return 99999; }
+    return 300;
+}
+
+pub fn IsWaterPlant(id: int64) -> bool {
+    return id==LILYPAD || id==SEASHROOM || id==TANGLEKLEP;
+}
+
+pub fn CanSleep(id: int64) -> bool {
+    return id==PUFFSHROOM || id==SUNSHROOM || id==FUMESHROOM || id==HYPNOSHROOM ||
+        id==SCAREDYSHROOM || id==ICESHROOM || id==DOOMSHROOM || id==SEASHROOM;
+}
+
+pub fn IsDaytime(bg: int64) -> bool {
+    return bg==BG_DAY || bg==BG_POOL || bg==BG_ROOF || bg==BG_ROOFNIGHT ||
+        bg==BG_BOWLING || bg==BG_SINGLE || bg==BG_TRIPLE;
+}
+
+pub fn IsPoolBg(bg: int64) -> bool {
+    return bg==BG_POOL || bg==BG_FOG;
+}
+
+pub fn MapRows(bg: int64) -> int64 {
+    if (IsPoolBg(bg)) { return 6; }
+    return 5;
+}
+
+pub fn MapCols() -> int64 {
+    return 9;
+}
+
+pub fn MapCellX(bg: int64,col: int64) -> int64 {
+    if (IsPoolBg(bg)) { return 42+40+80*col; }
+    return 35+40+80*col;
+}
+
+pub fn MapCellY(bg: int64,row: int64) -> int64 {
+    if (IsPoolBg(bg)) { return 115+51+85*row; }
+    return 100+60+100*row;
+}
+
+pub fn PlotType(bg: int64,row: int64) -> int64 {
+    if (bg==BG_SINGLE) { if (row==2) { return 1; } return 0; }
+    if (bg==BG_TRIPLE) { if (row>=1 && row<=3) { return 1; } return 0; }
+    if (IsPoolBg(bg)) { if (row==2 || row==3) { return 2; } return 1; }
+    if (bg==BG_ROOF || bg==BG_ROOFNIGHT) { return 3; }
+    if (bg==BG_BOWLING) { return 1; }
+    return 1;
+}
+
+pub fn CellCol(bg: int64,x: int64) -> int64 {
+    if (IsPoolBg(bg)) { return (x-42)/80; }
+    return (x-35)/80;
+}
+
+pub fn CellRow(bg: int64,y: int64) -> int64 {
+    if (IsPoolBg(bg)) { return (y-115)/85; }
+    return (y-100)/100;
+}
+
+pub fn BackgroundName(bg: int64) -> string {
+    if (bg==BG_DAY) { return "Day"; }
+    if (bg==BG_NIGHT) { return "Night"; }
+    if (bg==BG_POOL) { return "Pool"; }
+    if (bg==BG_FOG) { return "Fog"; }
+    if (bg==BG_ROOF) { return "Roof"; }
+    if (bg==BG_ROOFNIGHT) { return "RoofNight"; }
+    if (bg==BG_BOWLING) { return "WallnutBowling"; }
+    if (bg==BG_SINGLE) { return "Single"; }
+    return "Triple";
+}
+
+// ---- Adventure levels 1..13, mirroring pypvz LEVEL_MAP_DATA ----
+pub fn LevelCount() -> int64 { return 13; }
+
+pub fn LevelBg(level: int64) -> int64 {
+    if (level==1) { return BG_SINGLE; }
+    if (level==2) { return BG_TRIPLE; }
+    if (level==3 || level==4 || level==5) { return BG_DAY; }
+    if (level==6 || level==7 || level==8) { return BG_NIGHT; }
+    if (level==9 || level==10 || level==11 || level==12) { return BG_POOL; }
+    return BG_FOG;
+}
+
+pub fn LevelTitleKey(level: int64) -> string {
+    if (level==1) { return "level1"; }
+    if (level==2) { return "level2"; }
+    if (level==3) { return "level3"; }
+    if (level==4) { return "level4"; }
+    if (level==5) { return "level5"; }
+    if (level==6) { return "level6"; }
+    if (level==7) { return "level7"; }
+    if (level==8) { return "level8"; }
+    if (level==9) { return "level9"; }
+    if (level==10) { return "level10"; }
+    if (level==11) { return "level11"; }
+    if (level==12) { return "level12"; }
+    return "level13";
+}
+
+pub fn LevelInitSun(level: int64) -> int64 {
+    if (level==1) { return 150; }
+    return 50;
+}
+
+pub fn LevelFlags(level: int64) -> int64 {
+    if (level==1 || level==2) { return 1; }
+    if (level==3 || level==4 || level==6 || level==7 || level==9) { return 2; }
+    if (level==5 || level==8 || level==10 || level==11) { return 3; }
+    return 4;
+}
+
+pub fn LevelGraveGrade(level: int64) -> int64 {
+    if (level==7) { return 2; }
+    if (level==8) { return 3; }
+    if (level==6) { return 1; }
+    return 0;
+}
+
+pub fn GraveCount(grade: int64) -> int64 {
+    if (grade<=0) { return 0; }
+    if (grade==1) { return 4; }
+    if (grade==2) { return 7; }
+    return 11;
+}
+
+pub fn LevelAllows(level: int64,z: int64) -> bool {
+    if (level<=3) { return z==Z_NORMAL; }
+    if (level==4) { return z==Z_NORMAL || z==Z_CONE || z==Z_POLE; }
+    if (level==5) { return z==Z_NORMAL || z==Z_CONE || z==Z_POLE || z==Z_BUCKET; }
+    if (level==6) { return z==Z_NORMAL || z==Z_NEWSPAPER; }
+    if (level==7) { return z==Z_NORMAL || z==Z_SCREENDOOR; }
+    if (level==8) { return z==Z_NORMAL || z==Z_NEWSPAPER || z==Z_CONE || z==Z_BUCKET || z==Z_SCREENDOOR || z==Z_FOOTBALL; }
+    if (level==9) { return z==Z_NORMAL || z==Z_BUCKET || z==Z_CONE; }
+    if (level==10) { return z==Z_NORMAL || z==Z_BUCKET || z==Z_CONE || z==Z_SNORKEL; }
+    if (level==11) { return z==Z_NORMAL || z==Z_ZOMBONI; }
+    if (level==12) { return z==Z_NORMAL || z==Z_ZOMBONI || z==Z_BUCKET || z==Z_CONE || z==Z_SNORKEL; }
+    return z==Z_NORMAL || z==Z_NEWSPAPER || z==Z_ZOMBONI || z==Z_FOOTBALL || z==Z_CONE || z==Z_BUCKET;
+}
+
+pub fn LevelInevitable(level: int64,wave: int64,z: int64) -> bool {
+    if (level==8) {
+        if (wave==10) { return z==Z_NEWSPAPER; }
+        if (wave==20) { return z==Z_SCREENDOOR; }
+        if (wave==30) { return z==Z_FOOTBALL; }
+    }
+    if (level==10 && wave==30) { return z==Z_SNORKEL; }
+    if (level==11 && wave==30) { return z==Z_ZOMBONI; }
+    if (level==12 && wave==40) { return z==Z_ZOMBONI; }
+    return false;
+}
+
+pub fn ZombieWeight(z: int64) -> int64 {
+    if (z==Z_NORMAL) { return 4000; }
+    if (z==Z_CONE) { return 4000; }
+    if (z==Z_BUCKET) { return 3000; }
+    if (z==Z_NEWSPAPER) { return 1000; }
+    if (z==Z_FOOTBALL) { return 2000; }
+    if (z==Z_SCREENDOOR) { return 3500; }
+    if (z==Z_POLE) { return 2000; }
+    if (z==Z_ZOMBONI) { return 2000; }
+    if (z==Z_SNORKEL) { return 2000; }
+    return 0;
+}
+
+pub fn ZombieLevelCost(z: int64) -> int64 {
+    if (z==Z_NORMAL || z==Z_FLAG) { return 1; }
+    if (z==Z_CONE || z==Z_NEWSPAPER || z==Z_POLE) { return 2; }
+    if (z==Z_BUCKET || z==Z_SCREENDOOR) { return 4; }
+    if (z==Z_FOOTBALL || z==Z_ZOMBONI) { return 7; }
+    if (z==Z_SNORKEL) { return 3; }
+    return 1;
+}
+
+pub fn ZombieFolder(z: int64) -> string {
+    if (z==Z_NORMAL) { return "NormalZombie"; }
+    if (z==Z_FLAG) { return "FlagZombie"; }
+    if (z==Z_CONE) { return "ConeheadZombie"; }
+    if (z==Z_BUCKET) { return "BucketheadZombie"; }
+    if (z==Z_NEWSPAPER) { return "NewspaperZombie"; }
+    if (z==Z_SCREENDOOR) { return "ScreenDoorZombie"; }
+    if (z==Z_FOOTBALL) { return "FootballZombie"; }
+    if (z==Z_POLE) { return "PoleVaultingZombie"; }
+    if (z==Z_ZOMBONI) { return "Zomboni"; }
+    if (z==Z_DUCKY) { return "DuckyTubeZombie"; }
+    if (z==Z_CONE_DUCKY) { return "ConeheadDuckyTubeZombie"; }
+    if (z==Z_BUCKET_DUCKY) { return "BucketheadDuckyTubeZombie"; }
+    return "SnorkelZombie";
+}
+
+pub fn ZombieWalkAnim(z: int64) -> string {
+    if (z==Z_NORMAL) { return "Zombie"; }
+    return ZombieFolder(z);
+}
+
+pub fn ZombieBodyHp(z: int64) -> int64 {
+    if (z==Z_POLE) { return 500; }
+    if (z==Z_ZOMBONI) { return 1350; }
+    return 270;
+}
+
+pub fn ZombieHelmetHp(z: int64) -> int64 {
+    if (z==Z_CONE || z==Z_CONE_DUCKY) { return 370; }
+    if (z==Z_BUCKET || z==Z_BUCKET_DUCKY) { return 1100; }
+    if (z==Z_FOOTBALL) { return 1400; }
+    return 0;
+}
+
+pub fn ZombieHelmet2Hp(z: int64) -> int64 {
+    if (z==Z_NEWSPAPER) { return 150; }
+    if (z==Z_SCREENDOOR) { return 1100; }
+    return 0;
+}
+
+pub fn ZombieLostHeadAt(z: int64) -> int64 {
+    if (z==Z_POLE) { return 167; }
+    if (z==Z_ZOMBONI) { return 0; }
+    return 70;
+}
+
+pub fn ZombieSpeed(z: int64) -> int64 {
+    if (z==Z_FLAG) { return 1250; }
+    if (z==Z_FOOTBALL || z==Z_POLE) { return 1880; }
+    if (z==Z_SNORKEL) { return 1600; }
+    return 1000;
+}
+
+pub fn ZombieIsWater(z: int64) -> bool {
+    return z==Z_DUCKY || z==Z_CONE_DUCKY || z==Z_BUCKET_DUCKY || z==Z_SNORKEL;
+}
+
+pub fn ZombieSwimFrames(z: int64) -> bool {
+    return ZombieIsWater(z);
+}
+
+// pypvz ZOMBIE_RECT crop table. Width 0 means use the full frame width.
+pub fn ZombieCropX(anim: string) -> int64 {
+    if (anim=="Zombie" || anim=="ZombieAttack" || anim=="ZombieLostHead" || anim=="ZombieLostHeadAttack") { return 62; }
+    if (anim=="ZombieDie") { return 0; }
+    if (anim=="BoomDie") { return 68; }
+    if (anim=="ConeheadZombie") { return 80; }
+    if (anim=="ConeheadZombieAttack") { return 79; }
+    if (anim=="BucketheadZombie") { return 54; }
+    if (anim=="BucketheadZombieAttack") { return 46; }
+    if (anim=="FlagZombie") { return 56; }
+    if (anim=="FlagZombieAttack") { return 60; }
+    if (anim=="FlagZombieLostHead" || anim=="FlagZombieLostHeadAttack") { return 55; }
+    if (anim=="NewspaperZombie" || anim=="NewspaperZombieAttack") { return 48; }
+    if (anim=="NewspaperZombieNoPaper") { return 40; }
+    if (anim=="NewspaperZombieNoPaperAttack" || anim=="NewspaperZombieLostHeadAttack") { return 48; }
+    if (anim=="NewspaperZombieLostHead") { return 44; }
+    if (anim=="NewspaperZombieDie") { return 0; }
+    if (anim=="DuckyTubeZombieDie" || anim=="DuckyTubeZombieLostHead") { return 55; }
+    if (anim=="ScreenDoorZombie" || anim=="ScreenDoorZombieAttack") { return 41; }
+    if (anim=="DuckyTubeZombie" || anim=="DuckyTubeZombieSwim" || anim=="DuckyTubeZombieAttack") { return 55; }
+    if (anim=="ConeheadDuckyTubeZombie" || anim=="ConeheadDuckyTubeZombieSwim" || anim=="ConeheadDuckyTubeZombieAttack") { return 55; }
+    if (anim=="BucketheadDuckyTubeZombie" || anim=="BucketheadDuckyTubeZombieSwim" || anim=="BucketheadDuckyTubeZombieAttack") { return 55; }
+    return 0;
+}
+
+pub fn ZombieCropW(anim: string) -> int64 {
+    if (anim=="Zombie" || anim=="ZombieAttack" || anim=="ZombieLostHead" || anim=="ZombieLostHeadAttack") { return 90; }
+    if (anim=="ZombieDie") { return 164; }
+    if (anim=="BoomDie") { return 80; }
+    if (anim=="ConeheadZombie") { return 80; }
+    if (anim=="ConeheadZombieAttack") { return 87; }
+    if (anim=="BucketheadZombie") { return 90; }
+    if (anim=="BucketheadZombieAttack") { return 90; }
+    if (anim=="FlagZombie") { return 110; }
+    if (anim=="FlagZombieAttack") { return 100; }
+    if (anim=="FlagZombieLostHead" || anim=="FlagZombieLostHeadAttack") { return 110; }
+    if (anim=="NewspaperZombie" || anim=="NewspaperZombieAttack") { return 92; }
+    if (anim=="NewspaperZombieNoPaper") { return 98; }
+    if (anim=="NewspaperZombieNoPaperAttack" || anim=="NewspaperZombieLostHeadAttack") { return 92; }
+    if (anim=="NewspaperZombieLostHead") { return 96; }
+    if (anim=="NewspaperZombieDie") { return 100; }
+    if (anim=="DuckyTubeZombieDie" || anim=="DuckyTubeZombieLostHead") { return 105; }
+    if (anim=="ScreenDoorZombie" || anim=="ScreenDoorZombieAttack") { return 100; }
+    if (anim=="DuckyTubeZombie" || anim=="DuckyTubeZombieSwim" || anim=="DuckyTubeZombieAttack") { return 105; }
+    if (anim=="ConeheadDuckyTubeZombie" || anim=="ConeheadDuckyTubeZombieSwim" || anim=="ConeheadDuckyTubeZombieAttack") { return 105; }
+    if (anim=="BucketheadDuckyTubeZombie" || anim=="BucketheadDuckyTubeZombieSwim" || anim=="BucketheadDuckyTubeZombieAttack") { return 105; }
+    return 0;
+}

@@ -1,115 +1,287 @@
 import binary;
-import "Letters.wang" as font;
-
+import "Letters.wang" as typeface;
 @Version("1")
 
-// Opaque logical pixels. The host uploads exactly one persistent RGBA8 surface.
+// The upstream pypvz target is 800x600. Keep an exact 1:1 framebuffer so
+// window client coordinates and art pixels map directly to mouse input.
+pub let Width: int64 = 800;
+pub let Height: int64 = 600;
+pub let LogicalWidth: int64 = 800;
+pub let LogicalHeight: int64 = 600;
+
+pub class Picture {
+    w: int64;
+    h: int64;
+    rgba: bytes;
+}
+
+pub fn Mix(a: int64,b: int64,n: int64,d: int64) -> int64 {
+    let r = (a/65536*(d-n)+b/65536*n)/d;
+    let g = (a/256%256*(d-n)+b/256%256*n)/d;
+    let blue = (a%256*(d-n)+b%256*n)/d;
+    return r*65536+g*256+blue;
+}
+
 pub class Canvas {
     rgba: bytes;
-    atlas: bytes;
+    frame: bytes;
+    font: typeface.Font;
 
-    pub fn Copy(other: Canvas) {
-        Assert(binary.copy(self.rgba,0,other.rgba,0,self.rgba.Len()));
+    fn BlendAt(i: int32,r: int32,g: int32,b: int32,a: int32) {
+        let keep = 255-a;
+        self.frame[i] = (r*a+(self.frame[i] as int32)*keep+127)/255;
+        self.frame[i+1] = (g*a+(self.frame[i+1] as int32)*keep+127)/255;
+        self.frame[i+2] = (b*a+(self.frame[i+2] as int32)*keep+127)/255;
+        self.frame[i+3] = 255;
     }
 
-    pub fn Dot(x: int64, y: int64, c: int64) {
-        if (x < 0 || x >= 640 || y < 0 || y >= 360) { return; }
-        let i = ((y*640+x)*4) as int32;
-        self.rgba[i] = (c/65536) as int32;
-        self.rgba[i+1] = ((c/256)%256) as int32;
-        self.rgba[i+2] = (c%256) as int32;
-        self.rgba[i+3] = 255;
-    }
-
-    pub fn Rect(x: int64,y: int64,w: int64,h: int64,c: int64) {
-        var left = x;
-        var right = x+w;
-        var top = y;
-        var bot = y+h;
-        if (left < 0) { left = 0; }
-        if (top < 0) { top = 0; }
-        if (right > 640) { right = 640; }
-        if (bot > 360) { bot = 360; }
-        if (right <= left || top >= bot) { return; }
-        let r = (c/65536) as int32;
-        let g = ((c/256)%256) as int32;
-        let b = (c%256) as int32;
-        while (top < bot) {
-            var i = ((top*640+left)*4) as int32;
-            let end = ((top*640+right)*4) as int32;
-            while (i < end) {
-                self.rgba[i] = r;
-                self.rgba[i+1] = g;
-                self.rgba[i+2] = b;
-                self.rgba[i+3] = 255;
-                i += 4;
-            }
-            top += 1;
+    pub fn Clear(c: int64) {
+        let r=(c/65536) as int32;
+        let g=(c/256%256) as int32;
+        let b=(c%256) as int32;
+        var i: int32=0;
+        while (i<self.frame.Len()) {
+            self.frame[i]=r;
+            self.frame[i+1]=g;
+            self.frame[i+2]=b;
+            self.frame[i+3]=255;
+            i+=4;
         }
     }
 
-    pub fn Line(x1: int64,y1: int64,x2: int64,y2: int64,c: int64) {
-        var dx = x2-x1;
-        var dy = y2-y1;
-        if (dx < 0) { dx = 0-dx; }
-        if (dy < 0) { dy = 0-dy; }
-        var n = dx;
-        if (dy > n) { n = dy; }
-        if (n == 0) { self.Dot(x1,y1,c); return; }
-        var i: int64 = 0;
-        while (i <= n) {
-            self.Dot(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,c);
-            i += 1;
-        }
-    }
-
-    pub fn Oval(x: int64,y: int64,rx: int64,ry: int64,c: int64) {
-        if (rx < 0 || ry < 0) { return; }
-        if (ry == 0) { self.Rect(x-rx,y,2*rx+1,1,c); return; }
-        var half = rx;
-        var i: int64 = 0;
-        while (i <= ry) {
-            while (half*half*ry*ry > rx*rx*(ry*ry-i*i)) { half -= 1; }
-            self.Rect(x-half,y+i,2*half+1,1,c);
-            if (i > 0) { self.Rect(x-half,y-i,2*half+1,1,c); }
-            i += 1;
-        }
-    }
-
-    pub fn Text(x: int64,y: int64,s: string,size: int64,c: int64) {
-        let chars = s.AsBytes();
-        var pos: int32 = 0;
-        while (pos < chars.Len()) {
-            let idx = chars[pos] as int32;
-            if (idx >= 128) { pos += 1; continue; }
-            var row: int64 = 0;
-            while (row < 7) {
-                var mask = self.atlas[idx*7+(row as int32)] as int32;
-                var col: int64 = 4;
-                while (mask > 0) {
-                    if (mask%2 == 1) {
-                        self.Rect(x+((pos as int64)*6+col)*size,y+row*size,size,size,c);
-                    }
-                    col -= 1;
-                    mask /= 2;
+    pub fn Fill(x: int64,y: int64,w: int64,h: int64,c: int64,a: int64) {
+        var top=y;
+        if (top<0) { top=0; }
+        var bottom=y+h;
+        if (bottom>LogicalHeight) { bottom=LogicalHeight; }
+        if (top>=bottom || w<1 || a<1) { return; }
+        var left=x;
+        if (left<0) { left=0; }
+        var right=x+w;
+        if (right>LogicalWidth) { right=LogicalWidth; }
+        if (left>=right) { return; }
+        let r=(c/65536) as int32;
+        let g=(c/256%256) as int32;
+        let b=(c%256) as int32;
+        var row=top;
+        while (row<bottom) {
+            var i=((row*LogicalWidth+left)*4) as int32;
+            let last=((row*LogicalWidth+right)*4) as int32;
+            if (a>=255) {
+                while (i<last) {
+                    self.frame[i]=r;
+                    self.frame[i+1]=g;
+                    self.frame[i+2]=b;
+                    self.frame[i+3]=255;
+                    i+=4;
                 }
-                row += 1;
+            } else {
+                while (i<last) {
+                    self.BlendAt(i,r,g,b,a as int32);
+                    i+=4;
+                }
             }
-            pos += 1;
+            row+=1;
         }
     }
 
-    pub fn Center(x: int64,y: int64,s: string,size: int64,c: int64) {
-        self.Text(x-((s.Len() as int64)*6-1)*size/2,y,s,size,c);
+    // Fast path for opaque full-width crops such as the 800x600 backgrounds.
+    // Copies each row with the runtime byte-copy instead of blending 480k
+    // pixels one by one.
+    pub fn BlitOpaqueCrop(pic: Picture,sx: int64,sy: int64,dx: int64,dy: int64,w: int64,h: int64) {
+        if (w<1 || h<1 || sx<0 || sy<0 || sx+w>pic.w || sy+h>pic.h) { return; }
+        if (dx<0 || dy<0 || dx+w>LogicalWidth || dy+h>LogicalHeight) { return; }
+        var row: int64=0;
+        while (row<h) {
+            let dst=((dy+row)*LogicalWidth+dx)*4;
+            let src=((sy+row)*pic.w+sx)*4;
+            Assert(binary.copy(self.frame,dst as int32,pic.rgba,src as int32,(w*4) as int32));
+            row+=1;
+        }
     }
 
-    pub fn Box(x: int64,y: int64,w: int64,h: int64,c: int64) {
-        self.Rect(x+3,y,w-6,h,c);
-        self.Rect(x+1,y+1,w-2,h-2,c);
-        self.Rect(x,y+3,w,h-6,c);
+    pub fn BlitResize(pic: Picture,sx: int64,sy: int64,sw: int64,sh: int64,
+                      dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+        if (sw<1 || sh<1 || dw<1 || dh<1 || alpha<1) { return; }
+        var x0=dx;
+        if (x0<0) { x0=0; }
+        var y0=dy;
+        if (y0<0) { y0=0; }
+        var x1=dx+dw;
+        if (x1>LogicalWidth) { x1=LogicalWidth; }
+        var y1=dy+dh;
+        if (y1>LogicalHeight) { y1=LogicalHeight; }
+        if (x0>=x1 || y0>=y1) { return; }
+        let src=pic.rgba;
+        let same=(sw==dw && sh==dh);
+        var py=y0;
+        while (py<y1) {
+            var srow=sy+((py-dy)*sh)/dh;
+            if (same) { srow=sy+py-dy; }
+            if (srow>=0 && srow<pic.h) {
+                var px=x0;
+                var col=sx+((px-dx)*sw)/dw;
+                if (same) { col=sx+px-dx; }
+                let rowStart=srow*pic.w;
+                var dst=((py*LogicalWidth+px)*4) as int32;
+                while (px<x1) {
+                    if (col>=0 && col<pic.w) {
+                        let j=((rowStart+col)*4) as int32;
+                        let sa=src[j+3] as int32;
+                        if (sa>0) {
+                            var a=sa;
+                            if (alpha<255) { a=(sa*(alpha as int32))/255; }
+                            if (a>=255) {
+                                self.frame[dst]=src[j];
+                                self.frame[dst+1]=src[j+1];
+                                self.frame[dst+2]=src[j+2];
+                                self.frame[dst+3]=255;
+                            } else {
+                                self.BlendAt(dst,src[j] as int32,src[j+1] as int32,src[j+2] as int32,a);
+                            }
+                        }
+                    }
+                    px+=1;
+                    dst+=4;
+                    if (same) { col+=1; } else { col=sx+((px-dx)*sw)/dw; }
+                }
+            }
+            py+=1;
+        }
+    }
+
+    pub fn BlitResizeFlipX(pic: Picture,sx: int64,sy: int64,sw: int64,sh: int64,
+                           dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+        if (sw<1 || sh<1 || dw<1 || dh<1 || alpha<1) { return; }
+        var x0=dx;
+        if (x0<0) { x0=0; }
+        var y0=dy;
+        if (y0<0) { y0=0; }
+        var x1=dx+dw;
+        if (x1>LogicalWidth) { x1=LogicalWidth; }
+        var y1=dy+dh;
+        if (y1>LogicalHeight) { y1=LogicalHeight; }
+        if (x0>=x1 || y0>=y1) { return; }
+        let src=pic.rgba;
+        var py=y0;
+        while (py<y1) {
+            let srow=sy+((py-dy)*sh)/dh;
+            if (srow>=0 && srow<pic.h) {
+                var px=x0;
+                while (px<x1) {
+                    let scol=sx+sw-1-((px-dx)*sw)/dw;
+                    if (scol>=0 && scol<pic.w) {
+                        let j=((srow*pic.w+scol)*4) as int32;
+                        let sa=src[j+3] as int32;
+                        if (sa>0) {
+                            let i=((py*LogicalWidth+px)*4) as int32;
+                            let a=((sa*alpha)/255) as int32;
+                            if (a>=255) {
+                                self.frame[i]=src[j];
+                                self.frame[i+1]=src[j+1];
+                                self.frame[i+2]=src[j+2];
+                                self.frame[i+3]=255;
+                            } else {
+                                self.BlendAt(i,src[j] as int32,src[j+1] as int32,src[j+2] as int32,a);
+                            }
+                        }
+                    }
+                    px+=1;
+                }
+            }
+            py+=1;
+        }
+    }
+
+    pub fn BlitCrop(pic: Picture,sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64) {
+        self.BlitResize(pic,sx,sy,sw,sh,dx,dy,sw,sh,255);
+    }
+
+    pub fn BlitAlpha(pic: Picture,x: int64,y: int64,alpha: int64) {
+        self.BlitResize(pic,0,0,pic.w,pic.h,x,y,pic.w,pic.h,alpha);
+    }
+
+    pub fn Blit(pic: Picture,x: int64,y: int64) {
+        self.BlitResize(pic,0,0,pic.w,pic.h,x,y,pic.w,pic.h,255);
+    }
+
+    fn DrawGlyph(base: int32,left: int64,top: int64,em: int64,r: int32,g: int32,b: int32) {
+        let mask=self.font.mask;
+        let side=72*em/56;
+        var y: int64=0;
+        while (y<side) {
+            let sy=((y*56+14)/em) as int32;
+            let sy2=((y*56+42)/em) as int32;
+            let row1=base+1+sy*72;
+            let row2=base+1+sy2*72;
+            let step=(56*256)/em;
+            var ax=(14*256)/em;
+            var ax2=(42*256)/em;
+            var x: int64=0;
+            while (x<side) {
+                let sx=(ax/256) as int32;
+                let sx2=(ax2/256) as int32;
+                let a=(mask[row1+sx] as int32)+(mask[row1+sx2] as int32)+
+                    (mask[row2+sx] as int32)+(mask[row2+sx2] as int32);
+                let px=left+x;
+                let py=top+y;
+                if (a>0 && px>=0 && px<LogicalWidth && py>=0 && py<LogicalHeight) {
+                    let dst=((py*LogicalWidth+px)*4) as int32;
+                    self.BlendAt(dst,r,g,b,a/4);
+                    if (px+1<LogicalWidth) { self.BlendAt(dst+4,r,g,b,a/5); }
+                }
+                ax+=step;
+                ax2+=step;
+                x+=1;
+            }
+            y+=1;
+        }
+    }
+
+    pub fn Text(x: int64,y: int64,s: string,em: int64,c: int64) {
+        let chars=s.Split("");
+        let font=self.font;
+        var pen=x;
+        let r=(c/65536) as int32;
+        let g=(c/256%256) as int32;
+        let b=(c%256) as int32;
+        var i: int32=0;
+        while (i<chars.Len()) {
+            let id=font.Index(chars.Get(i));
+            let left=pen-7*em/56;
+            let top=y;
+            self.DrawGlyph(id*5185,left,top,em,r,g,b);
+            pen+=font.Advance(id,em);
+            i+=1;
+        }
+    }
+
+    pub fn TextCenter(cx: int64,y: int64,s: string,em: int64,c: int64) {
+        self.Text(cx-self.font.Width(s,em)/2,y,s,em,c);
+    }
+
+    pub fn TextRight(x: int64,y: int64,s: string,em: int64,c: int64) {
+        self.Text(x-self.font.Width(s,em),y,s,em,c);
+    }
+
+    pub fn TextWidth(s: string,em: int64) -> int64 {
+        return self.font.Width(s,em);
+    }
+
+    // Publish the logical painting to the display buffer. At 800x600 this is
+    // a direct copy with no resampling, keeping pointer coordinates exact.
+    pub fn Present() {
+        Assert(binary.copy(self.rgba,0,self.frame,0,self.rgba.Len()));
     }
 }
 
 pub fn New() -> Canvas {
-    return new Canvas {rgba:Bytes.New(921600),atlas:font.Atlas()};
+    let font=typeface.Load();
+    let frame=Bytes.New((Width*Height*4) as int32);
+    let rgba=Bytes.New((Width*Height*4) as int32);
+    return new Canvas {rgba:rgba,frame:frame,font:font};
+}
+
+pub fn Copy(dst: bytes,src: bytes) -> bool {
+    return binary.copy(dst,0,src,0,dst.Len());
 }
