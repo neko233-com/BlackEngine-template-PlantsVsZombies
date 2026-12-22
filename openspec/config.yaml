@@ -1,0 +1,4 @@
+schema: spec-driven
+context: |
+  Tidewatch is an independent BlackEngine project. Keep the simulation
+  deterministic at 30 Hz. Validate headless before GPU smoke tests.

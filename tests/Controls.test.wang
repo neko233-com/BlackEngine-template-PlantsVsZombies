@@ -1,0 +1,77 @@
+import "../src/Controls.wang" as play;
+import "../src/World.wang" as world;
+
+@Version("1")
+
+@Test
+fn BoardEdgesAndRefund() {
+    let b = play.New();
+    let initial = world.Hash(b.state);
+    b.Pointer(108,107,true);
+    b.Pointer(589,107,true);
+    b.Pointer(139,75,true);
+    b.Pointer(139,324,true);
+    b.Pointer(139,107,false);
+    Assert(world.Hash(b.state) == initial);
+    b.Pointer(109,76,true);
+    Assert(b.state.pearls == 150 && b.state.cells.Get(0).kind == 1);
+    b.Pointer(109,76,true);
+    Assert(b.state.pearls == 150);
+    b.Key(53);
+    b.Pointer(139,107,true);
+    Assert(b.state.pearls == 175 && b.state.cells.Get(0).kind == 0);
+    b.Key(50);
+    b.Pointer(588,323,true);
+    Assert(b.state.cells.Get(31).kind == 2);
+}
+
+@Test
+fn PhaseTransitions() {
+    let b = play.New();
+    b.Tick();
+    Assert(b.state.tick == 0);
+    b.Pointer(580,340,true);
+    b.Tick();
+    Assert(b.state.tick == 1);
+    b.Key(80);
+    let frozen = world.Hash(b.state);
+    b.Pointer(139,107,true);
+    b.Tick();
+    Assert(world.Hash(b.state) == frozen);
+    b.Key(32);
+    b.Tick();
+    Assert(b.state.tick == 2);
+    b.Key(82);
+    Assert(b.state.tick == 0 && b.ready && !b.paused);
+    b.Key(32);
+    Assert(!b.ready);
+    b.state.result = 2;
+    b.Pointer(139,107,true);
+    Assert(b.state.pearls == 200);
+    b.Pointer(320,215,true);
+    Assert(b.state.result == 0 && b.ready);
+}
+
+@Test
+fn CardHoverAndMouseOnlySession() {
+    let b = play.New();
+    b.Pointer(207,26,false);
+    Assert(b.card == 2 && b.tool == 1);
+    b.Pointer(207,26,true);
+    b.Pointer(139,107,true);
+    Assert(b.tool == 2 && b.state.pearls == 160);
+    b.Pointer(445,25,true);
+    b.Pointer(139,107,true);
+    Assert(b.tool == 5 && b.state.pearls == 180);
+    b.Pointer(590,345,true);
+    b.Tick();
+    b.Pointer(590,345,true);
+    b.Tick();
+    Assert(b.paused && b.state.tick == 1);
+    b.Pointer(320,210,true);
+    Assert(!b.paused);
+    b.state.Step(3000);
+    Assert(b.state.result == 2);
+    b.Pointer(320,210,true);
+    Assert(b.ready && b.tool == 1 && b.state.pearls == 200 && b.state.lives == 3);
+}

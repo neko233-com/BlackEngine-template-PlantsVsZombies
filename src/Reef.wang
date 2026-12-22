@@ -1,0 +1,212 @@
+import "Harbor.wang" as harbor;
+import "Ink.wang" as ink;
+
+@Version("1")
+
+let DEEP: int64 = 0x132746;
+
+fn Islet(p: ink.Canvas,x: int64,y: int64,r: int64) {
+    p.Oval(x,y+5,r+4,r/2+2,0x73E1D0);
+    p.Oval(x,y+5,r+2,r/2,0xD5FFDD);
+    p.Oval(x,y+2,r,r/2,0xC98452);
+    p.Oval(x,y,r,r/2,0xFFDA87);
+    p.Oval(x,y-3,r-3,r/2-2,0xFFEBAA);
+}
+
+fn Frond(p: ink.Canvas,x: int64,y: int64,d: int64) {
+    var i: int64 = 0;
+    while (i < 18) {
+        let h = (i-8)*(i-8)/7;
+        p.Rect(x+d*i,y+h-6,2,6-i%3,0x14635E);
+        p.Rect(x+d*i,y+h-7,2,4-i%2,0x3EB56E);
+        p.Rect(x+d*i,y+h-7,2,1,0xA9DF64);
+        i += 1;
+    }
+}
+
+fn Palm(p: ink.Canvas,x: int64,y: int64) {
+    var i: int64 = 0;
+    p.Oval(x,y,10,3,0xD89C5F);
+    while (i < 9) {
+        let a = x+i*i/12;
+        p.Rect(a-3,y-i*3-3,6,4,0x803F41);
+        p.Rect(a-2,y-i*3-3,3,3,0xDC8750);
+        p.Rect(a-2,y-i*3-3,2,1,0xFFBD62);
+        i += 1;
+    }
+    Frond(p,x+6,y-27,-1);
+    Frond(p,x+6,y-27,1);
+    Frond(p,x+6,y-20,-1);
+    Frond(p,x+6,y-20,1);
+    p.Oval(x+6,y-23,3,3,0x77403A);
+    p.Oval(x+9,y-21,2,2,0xAE5330);
+}
+
+fn Beacon(p: ink.Canvas,dock: int64) {
+    Islet(p,32,105,25);
+    Palm(p,23,105);
+    Islet(p,37,302,42);
+    Palm(p,14,304);
+    Palm(p,48,294);
+    Islet(p,42,238,55);
+    p.Oval(43,238,32,7,0xCA8A58);
+    p.Rect(44,114,2,34,DEEP);
+    p.Rect(46,114,17,10,0xE54950);
+    p.Rect(46,114,17,2,0xFFAC54);
+    p.Rect(63,116,7,10,0xAE3453);
+    var i: int64 = 0;
+    while (i < 80) {
+        let r = 14+i/10;
+        var c: int64 = 0xFFF3C6;
+        var shade: int64 = 0xB1C6C6;
+        if ((i+6)/19%2 == 1) { c = 0xF4534A; shade = 0xAA3551; }
+        p.Rect(44-r,158+i,r*2+1,1,DEEP);
+        p.Rect(46-r,158+i,r*2-3,1,shade);
+        p.Rect(46-r,158+i,r*2-12,1,c);
+        p.Rect(49-r,158+i,3,1,0xFFFBE1);
+        i += 1;
+    }
+    p.Box(22,235,45,5,DEEP);
+    p.Box(36,216,13,21,DEEP);
+    p.Rect(38,219,9,16,0x72404A);
+    p.Dot(45,227,0xFFD273);
+    p.Oval(43,190,6,6,DEEP);
+    p.Oval(43,190,4,4,0x498DAB);
+    p.Rect(41,187,3,2,0x93F0DE);
+    p.Box(22,156,45,7,DEEP);
+    p.Rect(24,158,41,2,0x5890A2);
+    p.Rect(30,137,29,20,DEEP);
+    p.Rect(33,138,23,16,0xFF9339);
+    p.Rect(36,139,17,14,0xFFE05C);
+    p.Rect(39,140,11,12,0xFFFFCF);
+    p.Rect(37,138,2,16,0x75444A);
+    p.Rect(51,138,2,16,0x75444A);
+    p.Rect(26,136,37,3,DEEP);
+    i = 0;
+    while (i < 12) {
+        let r = i*3/2+2;
+        p.Rect(44-r,125+i,r*2+1,1,DEEP);
+        p.Rect(46-r,126+i,r*2-3,1,0xB73950);
+        p.Rect(46-r,126+i,r,1,0xF96448);
+        i += 1;
+    }
+    p.Rect(84,76,21,244,DEEP);
+    i = 0;
+    while (i < 30) {
+        p.Rect(85,78+i*8,18,7,0xAC6442);
+        p.Rect(86,78+i*8,15,5,dock);
+        p.Rect(86,78+i*8,14,1,0xFFDB83);
+        p.Dot(88,80+i*8,0x9A6360);
+        i += 1;
+    }
+    i = 0;
+    while (i < 4) {
+        let y = 107+i*62;
+        p.Box(85,y-9,27,18,DEEP);
+        p.Box(87,y-7,25,14,0xF3B65D);
+        p.Box(89,y-6,22,2,0xFFEE9C);
+        p.Oval(94,y,6,6,0x89463D);
+        p.Oval(94,y-1,5,5,0xFF794D);
+        p.Rect(91,y-3,5,2,0xFFF2B2);
+        i += 1;
+    }
+}
+
+// Moss over timber floats. Reused as an immutable layer through every match.
+fn Bed(p: ink.Canvas,x: int64,y: int64,seed: int64,tint: int64) {
+    p.Box(x-30,y-28,60,60,0x104A60);
+    p.Box(x-29,y-27,58,57,0x784844);
+    p.Box(x-28,y-24,56,52,0xCA8051);
+    p.Rect(x-24,y+25,25,2,0xF3B565);
+    p.Rect(x+14,y+25,9,2,0xF3B565);
+    p.Box(x-29,y-28,58,54,0x1D6654);
+    p.Box(x-29,y-29,58,53,0x409D68);
+    p.Box(x-28,y-29,56,49,0xB6EC84);
+    var grass = tint;
+    var shadow: int64 = 0x63BF75;
+    if ((seed+seed/8)%2 == 0) { grass = 0x74CA76; shadow = 0x53B273; }
+    p.Box(x-28,y-26,56,47,grass);
+    var i: int64 = 0;
+    var n = seed*733+229;
+    while (i < 23) {
+        n = n*179%32573;
+        let a = x+n%48-25;
+        let b = y+n/48%40-23;
+        p.Rect(a,b,n%4+1,2,shadow);
+        if (i%4 == 1) {
+            p.Rect(a,b-2,2,2,0xB3E980);
+            p.Rect(a+3,b-1,1,1,0xD1F784);
+        }
+        if (i < 6) {
+            p.Rect(a,y+20,n%6+1,3,shadow);
+            p.Rect(a+1,y+23,2,n%4+1,0x236E57);
+        }
+        i += 1;
+    }
+    if (seed%3 == 0) {
+        let a = x+seed%2*40-20;
+        p.Rect(a-2,y-20,5,1,0xFFF1AE);
+        p.Rect(a,y-22,1,5,0xFFFFCB);
+        p.Dot(a,y-20,0xF69F37);
+    }
+}
+
+pub fn Background() -> ink.Canvas {
+    let layout = harbor.Load();
+    let p = ink.New();
+    p.Rect(0,0,640,360,0x147E9F);
+    var i: int64 = 0;
+    while (i < 24) {
+        p.Rect(0,67+i*11,640,11,0x219CB2-i*0x010102);
+        i += 1;
+    }
+    i = 0;
+    while (i < 550) {
+        let x = (i*137+i*i*11)%653-10;
+        let y = 67+(i*217+i*i*17)%264;
+        p.Rect(x,y,3+i%15,2,0x36B6BC);
+        p.Rect(x+3,y+2,3+i%7,1,0x136E97);
+        if (i%3 == 0) { p.Rect(x-4,y+1,6,1,0x76DECB); }
+        i += 1;
+    }
+    Beacon(p,layout.dock);
+    i = 0;
+    while (i < 32) {
+        let row = (i/8) as int32;
+        Bed(p,139+i%8*60,layout.rows.Get(row),i,layout.colors.Get(row));
+        i += 1;
+    }
+    return p;
+}
+
+pub fn Surf(p: ink.Canvas,t: int64) {
+    var i: int64 = 0;
+    while (i < 4) {
+        let y = 107+i*62;
+        var j: int64 = 0;
+        while (j < 2) {
+            let x = 599+j*9+(32-t%32)/8;
+            var k: int64 = 0;
+            while (k < 8) {
+                p.Rect(x+k,y-7+k,3,2,0x87E4D2);
+                p.Rect(x+k,y+7-k,3,2,0x87E4D2);
+                k += 1;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    i = 0;
+    while (i < 28) {
+        var x = 3+i*41%74;
+        if (i%2 == 0) { x = 591+i*37%47; }
+        let y = 71+i*59%248;
+        let a = (i*13+t)%54;
+        if (a < 13 && (x > 590 || y < 137 || y > 259)) {
+            let r = 1+a*(13-a)/17;
+            p.Rect(x-r,y,r*2+1,1,0xE1FFE5);
+            p.Rect(x,y-r,1,r*2+1,0xE1FFE5);
+        }
+        i += 1;
+    }
+}

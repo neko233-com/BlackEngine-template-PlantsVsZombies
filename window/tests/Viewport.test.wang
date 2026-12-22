@@ -1,0 +1,35 @@
+import "../src/Viewport.wang" as viewport;
+
+@Version("1")
+
+@Test
+fn PixelEdges() {
+    let fit = viewport.New();
+    fit.Resize(1280,720);
+    Assert(fit.X(0) == 0 && fit.Y(0) == 0);
+    Assert(fit.X(1279) == 639 && fit.Y(719) == 359);
+    Assert(fit.X(1280) == -1 && fit.Y(720) == -1);
+    fit.Resize(1420,800);
+    Assert(fit.X(69) == -1 && fit.Y(39) == -1);
+    Assert(fit.X(70) == 0 && fit.Y(40) == 0);
+    Assert(fit.X(1349) == 639 && fit.Y(759) == 359);
+    fit.Resize(320,240);
+    Assert(fit.X(80) == 160 && fit.Y(31) == 2);
+    fit.Resize(0,0);
+    Assert(fit.X(0) == -1 && fit.Y(0) == -1);
+}
+
+@Test
+fn StepRemainder() {
+    let clock = viewport.NewClock(500);
+    var updates: int64 = 0;
+    var frame: int64 = 1;
+    while (frame <= 60) {
+        let now = 500+1000000*frame/60;
+        updates += clock.Advance(now);
+        frame += 1;
+    }
+    Assert(updates == 30 && clock.fraction == 0);
+    Assert(clock.Advance(0) == 0);
+    Assert(clock.Advance(10000000) == 8);
+}

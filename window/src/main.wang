@@ -1,0 +1,81 @@
+import gui;
+import os;
+import "Display.wang" as display;
+import "Viewport.wang" as viewport;
+import "../../src/Game.wang" as game;
+
+@Version("1")
+
+let CaptureTick: int64 = 2284;
+
+fn main() {
+    let args = Os.Args();
+    let smoke = args.Len() == 1 && args.Get(0) == "--smoke";
+    if (args.Len() > 0 && !smoke) { Panic("Expected --smoke or no arguments"); }
+    let g = game.New();
+    let board = g.board;
+    let fit = viewport.New();
+    let v = gui.window("Tidewatch", 1280, 720);
+    let screen = display.Open(v);
+    let clock = viewport.NewClock(gui.micros());
+    var frames: int64 = 0;
+    var captured = false;
+    var lastKey: int64 = 0;
+    var lastAt: int64 = 0;
+    while (!v.close) {
+        // gui.begin resets this flag after each presentation.
+        v.sample_hover = true;
+        gui.poll(v);
+        if (v.close || v.key == 27) { break; }
+        let start = gui.micros();
+        let steps = clock.Advance(start);
+        fit.Resize(v.width, v.height);
+        if (fit.w < 1 || fit.h < 1) { Time.SleepMs(25); continue; }
+        if (smoke) {
+            // Advance a legal replay, stopping on a battle frame and on victory.
+            var batch: int64 = 20;
+            while (batch > 0 && board.state.result == 0) {
+                board.DemoTick();
+                if (board.state.tick == CaptureTick) { break; }
+                batch -= 1;
+            }
+        } else {
+            if (v.key == 513) {
+                board.Pointer(fit.X(v.host.x), fit.Y(v.host.y), true);
+            } else if (v.host.hover) {
+                board.Pointer(fit.X(v.host.hover_x), fit.Y(v.host.hover_y), false);
+            }
+            let key = v.key;
+            if (!v.ctrl && (key == 32 || key == 80 || key == 82 || (key >= 49 && key <= 53))) {
+                // Ignore rapid auto-repeat of pause/restart toggles.
+                if (key != lastKey || start - lastAt > 125000) { board.Key(key); }
+                lastKey = key;
+                lastAt = start;
+            }
+            var i: int64 = 0;
+            while (i < steps) { board.Tick(); i += 1; }
+        }
+        if (!smoke && !board.paused && board.state.result == 0) { g.phase = (clock.fraction as float64)/1000000.0; }
+        g.Draw();
+        screen.Paint(v, fit, g.canvas.rgba);
+        if (smoke && board.state.tick == CaptureTick && !captured) {
+            display.Capture(v, fit, g.canvas.rgba);
+            captured = true;
+        }
+        gui.present(v);
+        frames += 1;
+        if (smoke) {
+            if (board.state.result != 0 || frames >= 240) { break; }
+        } else {
+            let spare = (16667 - (gui.micros() - start)) / 1000;
+            if (spare > 0) { Time.SleepMs(spare as int32); }
+        }
+    }
+    screen.Close(v);
+    gui.shutdown(v);
+    if (smoke) {
+        let s = board.state;
+        Io.Println("Tidewatch frames={frames} tick={s.tick} kills={s.kills} lives={s.lives} result={s.result} captured={captured}");
+        Assert(captured && s.result == 1);
+    }
+}

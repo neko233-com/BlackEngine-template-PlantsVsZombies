@@ -1,0 +1,122 @@
+import gui;
+import fs;
+import png;
+import "Viewport.wang" as viewport;
+
+@Version("1")
+
+let Texture2D: int64 = 3553;
+let Rgba: int64 = 6408;
+let U8: int64 = 5121;
+
+fn Proc(name: string) -> ptr {
+    let address = gui.gl_proc(name);
+    if (Ptr.IsNull(address)) { Panic("Tidewatch needs OpenGL " + name); }
+    return address;
+}
+
+pub class Display {
+    surface: gui.Texture;
+    staging: ptr;
+    bind: ptr;
+    upload: ptr;
+
+    pub fn Paint(v: gui.Ui, fit: viewport.Fit, pixels: bytes) {
+        let w = self.surface.width;
+        let h = self.surface.height;
+        Assert(pixels.Len() == w * h * 4 && pixels.Len() % 16 == 0);
+        // The host GL upload takes a raw pointer. Keep one staging allocation
+        // and copy the packed RGBA words directly, including the alpha byte.
+        var i: int32 = 0;
+        while (i < pixels.Len()) {
+            let lanes = Simd.Load(pixels, i);
+            let dst = Ptr.Add(self.staging, i);
+            Ptr.StoreI32(dst, Simd.Lane(lanes, 0));
+            Ptr.StoreI32(Ptr.Add(dst, 4), Simd.Lane(lanes, 1));
+            Ptr.StoreI32(Ptr.Add(dst, 8), Simd.Lane(lanes, 2));
+            Ptr.StoreI32(Ptr.Add(dst, 12), Simd.Lane(lanes, 3));
+            i += 16;
+        }
+        gui.begin(v);
+        Ptr.CallVoid(self.bind, Texture2D, self.surface.image.id);
+        Ptr.CallVoid(self.upload, Texture2D, 0, 0, 0, w, h, Rgba, U8, self.staging);
+        gui.box(v, 0, 0, v.width, v.height, 0x061a2a);
+        gui.regions_begin(v, self.surface, fit.w >= w);
+        gui.region(v, self.surface, 0, 0, w, h, fit.left, fit.top, fit.w, fit.h);
+        gui.regions_end(v);
+    }
+
+    pub fn Close(v: gui.Ui) {
+        if (gui.activate(v)) { Assert(gui.release_texture_for(v, self.surface)); }
+        Ptr.Free(self.staging);
+    }
+}
+
+pub fn Open(v: gui.Ui) -> Display {
+    Assert(gui.activate(v));
+    let w = viewport.Width;
+    let h = viewport.Height;
+    let memory = Ptr.Alloc(4 * w * h);
+    Assert(!Ptr.IsNull(memory));
+    let texture = gui.blank();
+    Ptr.CallVoid(Proc("glGenTextures"), 1, memory);
+    texture.image.id = Ptr.LoadI32(memory);
+    Assert(texture.image.id > 0);
+    texture.image.owner = v.host.rc;
+    texture.image.w = w;
+    texture.image.h = h;
+    texture.width = w;
+    texture.height = h;
+    let bind = Proc("glBindTexture");
+    Ptr.CallVoid(bind, Texture2D, texture.image.id);
+    Ptr.CallVoid(Proc("glTexImage2D"), Texture2D, 0, Rgba, w, h, 0, Rgba, U8, Ptr.Null());
+    Assert(Ptr.CallI32(Proc("glGetError")) == 0);
+    return new Display { surface:texture, staging:memory, bind:bind, upload:Proc("glTexSubImage2D") };
+}
+
+// Smoke only. Read the back buffer before swapping. Each client pixel must
+// match its nearest software texel (allowing one unit of conversion error).
+pub fn Capture(v: gui.Ui, fit: viewport.Fit, source: bytes) {
+    let w = v.width;
+    let h = v.height;
+    Io.Println("OpenGL client {w}x{h}");
+    Assert(w == 1280 && h == 720);
+    let count = w * h * 4;
+    let raw = Ptr.Alloc(count);
+    Assert(!Ptr.IsNull(raw));
+    Ptr.CallVoid(Proc("glReadPixels"), 0, 0, w, h, Rgba, U8, raw);
+    Assert(Ptr.CallI32(Proc("glGetError")) == 0);
+    let pixels = Bytes.New(count as int32);
+    var lit = false;
+    var y: int64 = 0;
+    while (y < h) {
+        let row = Ptr.Add(raw, (h - 1 - y) * w * 4);
+        let sy = fit.Y(y) * viewport.Width;
+        var x: int64 = 0;
+        while (x < w) {
+            let expected = (sy + fit.X(x)) * 4;
+            let dst = (y * w + x) * 4;
+            let src = Ptr.Add(row, x * 4);
+            var channel: int64 = 0;
+            while (channel < 3) {
+                let value = Ptr.LoadU8(Ptr.Add(src, channel));
+                if (value > 0) { lit = true; }
+                let delta = value - source[(expected + channel) as int32];
+                Assert(delta >= -1 && delta <= 1);
+                pixels[(dst + channel) as int32] = value as int32;
+                channel += 1;
+            }
+            pixels[(dst + 3) as int32] = 255;
+            x += 1;
+        }
+        y += 1;
+    }
+    Ptr.Free(raw);
+    Assert(lit);
+    let width = w as int32;
+    let height = h as int32;
+    let size = png.encoded_len_rgba8(width, height);
+    let out = png.encode_rgba8(pixels, 0, width, height, width * 4, size);
+    Assert(out.ok && out.data.Len() == size);
+    fs.write_byte_buf("build/shots/TidewatchGPU.png", out.data);
+}

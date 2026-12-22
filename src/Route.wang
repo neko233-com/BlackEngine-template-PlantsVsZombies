@@ -1,0 +1,26 @@
+import "World.wang" as game;
+
+@Version("1")
+
+// A legal input replay. No direct state edits or advance knowledge of kills.
+pub fn Next(s: game.State) {
+    if (s.tick == 0) {
+        Assert(s.Place(0, 0, 2));
+        Assert(s.Place(0, 1, 1));
+        Assert(s.Place(3, 1, 1));
+        Assert(s.Place(2, 1, 1));
+    }
+    if (s.tick == 270) { Assert(s.Place(1, 1, 1)); }
+    if (s.tick == 480) { Assert(s.Place(3, 0, 2)); }
+    if (s.tick == 840) { Assert(s.Place(1, 2, 3)); }
+    if (s.tick == 1050) { Assert(s.Place(2, 2, 3)); }
+    if (s.tick == 1320) { Assert(s.Place(3, 2, 3)); }
+    if (s.tick == 1560) { Assert(s.Place(0, 2, 3)); }
+    if (s.tick == 1680) { Assert(s.Place(2, 3, 1)); }
+    if (s.tick == 1860) { Assert(s.Place(1, 3, 1)); }
+    if (s.tick == 2040) { Assert(s.Place(3, 3, 1)); }
+    if (s.tick == 2220) { Assert(s.Place(0, 3, 1)); }
+    if (s.tick == 2250) { Assert(s.Place(0, 5, 4)); }
+    if (s.tick == 2280) { Assert(s.Place(2, 4, 4)); }
+    s.Step(1);
+}

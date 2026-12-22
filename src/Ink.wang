@@ -1,0 +1,115 @@
+import binary;
+import "Letters.wang" as font;
+
+@Version("1")
+
+// Opaque logical pixels. The host uploads exactly one persistent RGBA8 surface.
+pub class Canvas {
+    rgba: bytes;
+    atlas: bytes;
+
+    pub fn Copy(other: Canvas) {
+        Assert(binary.copy(self.rgba,0,other.rgba,0,self.rgba.Len()));
+    }
+
+    pub fn Dot(x: int64, y: int64, c: int64) {
+        if (x < 0 || x >= 640 || y < 0 || y >= 360) { return; }
+        let i = ((y*640+x)*4) as int32;
+        self.rgba[i] = (c/65536) as int32;
+        self.rgba[i+1] = ((c/256)%256) as int32;
+        self.rgba[i+2] = (c%256) as int32;
+        self.rgba[i+3] = 255;
+    }
+
+    pub fn Rect(x: int64,y: int64,w: int64,h: int64,c: int64) {
+        var left = x;
+        var right = x+w;
+        var top = y;
+        var bot = y+h;
+        if (left < 0) { left = 0; }
+        if (top < 0) { top = 0; }
+        if (right > 640) { right = 640; }
+        if (bot > 360) { bot = 360; }
+        if (right <= left || top >= bot) { return; }
+        let r = (c/65536) as int32;
+        let g = ((c/256)%256) as int32;
+        let b = (c%256) as int32;
+        while (top < bot) {
+            var i = ((top*640+left)*4) as int32;
+            let end = ((top*640+right)*4) as int32;
+            while (i < end) {
+                self.rgba[i] = r;
+                self.rgba[i+1] = g;
+                self.rgba[i+2] = b;
+                self.rgba[i+3] = 255;
+                i += 4;
+            }
+            top += 1;
+        }
+    }
+
+    pub fn Line(x1: int64,y1: int64,x2: int64,y2: int64,c: int64) {
+        var dx = x2-x1;
+        var dy = y2-y1;
+        if (dx < 0) { dx = 0-dx; }
+        if (dy < 0) { dy = 0-dy; }
+        var n = dx;
+        if (dy > n) { n = dy; }
+        if (n == 0) { self.Dot(x1,y1,c); return; }
+        var i: int64 = 0;
+        while (i <= n) {
+            self.Dot(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,c);
+            i += 1;
+        }
+    }
+
+    pub fn Oval(x: int64,y: int64,rx: int64,ry: int64,c: int64) {
+        if (rx < 0 || ry < 0) { return; }
+        if (ry == 0) { self.Rect(x-rx,y,2*rx+1,1,c); return; }
+        var half = rx;
+        var i: int64 = 0;
+        while (i <= ry) {
+            while (half*half*ry*ry > rx*rx*(ry*ry-i*i)) { half -= 1; }
+            self.Rect(x-half,y+i,2*half+1,1,c);
+            if (i > 0) { self.Rect(x-half,y-i,2*half+1,1,c); }
+            i += 1;
+        }
+    }
+
+    pub fn Text(x: int64,y: int64,s: string,size: int64,c: int64) {
+        let chars = s.AsBytes();
+        var pos: int32 = 0;
+        while (pos < chars.Len()) {
+            let idx = chars[pos] as int32;
+            if (idx >= 128) { pos += 1; continue; }
+            var row: int64 = 0;
+            while (row < 7) {
+                var mask = self.atlas[idx*7+(row as int32)] as int32;
+                var col: int64 = 4;
+                while (mask > 0) {
+                    if (mask%2 == 1) {
+                        self.Rect(x+((pos as int64)*6+col)*size,y+row*size,size,size,c);
+                    }
+                    col -= 1;
+                    mask /= 2;
+                }
+                row += 1;
+            }
+            pos += 1;
+        }
+    }
+
+    pub fn Center(x: int64,y: int64,s: string,size: int64,c: int64) {
+        self.Text(x-((s.Len() as int64)*6-1)*size/2,y,s,size,c);
+    }
+
+    pub fn Box(x: int64,y: int64,w: int64,h: int64,c: int64) {
+        self.Rect(x+3,y,w-6,h,c);
+        self.Rect(x+1,y+1,w-2,h-2,c);
+        self.Rect(x,y+3,w,h-6,c);
+    }
+}
+
+pub fn New() -> Canvas {
+    return new Canvas {rgba:Bytes.New(921600),atlas:font.Atlas()};
+}

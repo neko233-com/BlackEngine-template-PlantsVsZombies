@@ -1,0 +1,100 @@
+import "../../BlackEngine/src/ui/Event.wang" as ui;
+import "World.wang" as world;
+import "Route.wang" as route;
+
+@Version("1")
+
+pub class Board {
+    state: world.State;
+    ready: bool;
+    paused: bool;
+    tool: int64;
+    hover: int64;
+    card: int64;
+    action: bool;
+    notice: string;
+    remain: int64;
+    pulse: int64;
+    age: int64;
+
+    fn Restart() {
+        self.state = world.New();
+        self.ready = true;
+        self.paused = false;
+        self.tool = 1;
+        self.hover = -1;
+        self.card = 0;
+        self.action = false;
+        self.remain = 0;
+        self.age = 0;
+    }
+
+    pub fn Key(code: int64) {
+        if (code == 82) { self.Restart(); return; }
+        if (self.state.result != 0) {
+            if (code == 32) { self.Restart(); }
+            return;
+        }
+        if (code == 32 || code == 80) {
+            if (self.ready) { self.ready = false; }
+            else { self.paused = !self.paused; }
+            self.remain = 0;
+            return;
+        }
+        if (code >= 49 && code <= 53 && !self.paused) {
+            self.tool = code-48;
+            self.remain = 0;
+        }
+    }
+
+    pub fn Pointer(x: int64,y: int64,pressed: bool) {
+        self.hover = -1;
+        self.card = 0;
+        self.action = ui.HitRect(x,y,506.0,329.0,125.0,27.0);
+        let modal = ui.HitRect(x,y,261.0,201.0,118.0,27.0);
+        if (self.paused || self.state.result != 0) {
+            if (pressed && (modal || self.action)) { self.Key(32); }
+            return;
+        }
+        if (self.action && pressed) { self.Key(32); return; }
+        if (ui.HitRect(x,y,107.0,5.0,360.0,57.0) && (x-107)%72 < 69) {
+            self.card = (x-107)/72+1;
+            if (pressed) { self.Key(self.card+48); }
+            return;
+        }
+        if (!ui.HitRect(x,y,109.0,76.0,480.0,248.0)) { return; }
+        let col = (x-109)/60;
+        let row = (y-76)/62;
+        self.hover = row*8+col;
+        if (!pressed) { return; }
+        let tool = self.tool;
+        let s = self.state;
+        self.remain = 48;
+        if (s.Place(row,col,tool)) {
+            self.pulse = self.hover;
+            self.age = 12;
+            self.remain = 0;
+            if (tool == 5) { self.notice = "SALVAGED  +50%"; self.remain = 36; }
+        } else if (tool == 5) { self.notice = "SELECT A BUILT TOWER"; }
+        else if (s.cells.Get(self.hover as int32).kind != 0) { self.notice = "OCCUPIED - USE SALVAGE"; }
+        else if (s.pearls < world.Cost(tool)) { self.notice = "NEED MORE PEARLS"; }
+        else { self.notice = "CRAB IN THE WAY"; }
+    }
+
+    pub fn Tick() {
+        if (self.paused || self.state.result != 0) { return; }
+        if (self.remain > 0) { self.remain -= 1; }
+        if (self.age > 0) { self.age -= 1; }
+        if (!self.ready) { self.state.Step(1); }
+    }
+
+    pub fn DemoTick() {
+        self.ready = false;
+        if (self.state.result == 0) { route.Next(self.state); }
+    }
+}
+
+pub fn New() -> Board {
+    return new Board {state:world.New(),ready:true,paused:false,tool:1,hover:-1,
+        card:0,action:false,notice:"",remain:0,pulse:-1,age:0};
+}

@@ -1,0 +1,295 @@
+// Tidewatch. One authoritative step is 1/30 s, all positions are integer pixels.
+// Entity slots and the row index are allocated once per match.
+@Version("1")
+
+pub class Cell {
+    kind: int64; hp: int64; cooldown: int64;
+}
+
+pub class Foe {
+    kind: int64; hp: int64; row: int64; x: int64; slow: int64; bite: int64;
+}
+
+pub class Shot {
+    kind: int64; hp: int64; row: int64; x: int64;
+}
+
+pub class State {
+    tick: int64; pearls: int64; lives: int64; wave: int64; kills: int64; result: int64;
+    cells: List<Cell>; foes: List<Foe>; shots: List<Shot>;
+    spawned: int64;
+    // Scratch rebuilt after every movement pass.
+    farthest: List<int64>;
+
+    fn Clear(index: int32) {
+        let c = self.cells.Get(index);
+        c.kind = 0;
+        c.hp = 0;
+        c.cooldown = 0;
+    }
+
+    pub fn Place(row: int64, col: int64, kind: int64) -> bool {
+        if (self.result != 0 || row < 0 || row >= 4 || col < 0 || col >= 8) { return false; }
+        let index = (row * 8 + col) as int32;
+        let c = self.cells.Get(index);
+        if (kind == 5 && c.kind != 0) {
+            self.pearls += Cost(c.kind) / 2;
+            self.Clear(index);
+            return true;
+        }
+        let cost = Cost(kind);
+        if (cost == 0 || c.kind != 0 || self.pearls < cost) { return false; }
+        let x = 139 + col * 60;
+        var i: int64 = 0;
+        while (i < self.spawned) {
+            let f = self.foes.Get(i as int32);
+            if (f.hp > 0 && f.row == row && f.x > x - 28 && f.x < x + 28) { return false; }
+            i += 1;
+        }
+        self.pearls -= cost;
+        c.kind = kind;
+        c.hp = TowerHp(kind);
+        if (kind == 2) { c.cooldown = 150; }
+        return true;
+    }
+
+    // Four passes through the lanes at high tide. Rotate the lead lane each pass.
+    fn Spawn() {
+        let elapsed = (self.tick - 1) % 840;
+        if (self.tick > 2520) { return; }
+        self.wave = 1 + (self.tick - 1) / 840;
+        var interval: int64 = 90;
+        if (self.wave == 2) { interval = 60; }
+        if (self.wave == 3) { interval = 42; }
+        if (elapsed % interval != 0) { return; }
+        let index = elapsed / interval;
+        if (index >= 4 * (self.wave+1)) { return; }
+        let f = self.foes.Get(self.spawned as int32);
+        self.spawned += 1;
+        f.row = (self.wave - 1 + index * 3 + index / 4) % 4;
+        f.kind = 1;
+        if (index % 4 < self.wave - 1 || index >= 12) { f.kind = 2; }
+        f.hp = FoeHp(f.kind);
+        f.x = 605;
+    }
+
+    fn March(slot: int32) {
+        let f = self.foes.Get(slot);
+        if (f.bite > 0) { f.bite -= 1; }
+        var period: int64 = 1;
+        if (f.kind == 2) { period = 2; }
+        if (f.slow > 0) {
+            period *= 2;
+            f.slow -= 1;
+        }
+        // Stop 28 pixels in front of the tower, then bite every second.
+        if (f.x >= 167 && (f.x - 167) % 60 == 0) {
+            let index = (f.row * 8 + (f.x - 167) / 60) as int32;
+            let c = self.cells.Get(index);
+            if (c.kind != 0) {
+                if (f.bite == 0) {
+                    f.bite = 30;
+                    c.hp -= 2 * f.kind;
+                    if (c.hp <= 0) { self.Clear(index); }
+                }
+                return;
+            }
+        }
+        if (self.tick % period == 0) { f.x -= 1; }
+        if (f.x < 93) {
+            f.hp = 0;
+            f.kind = 0;
+            self.lives -= 1;
+            if (self.lives == 0) { self.result = 2; }
+        }
+    }
+
+    fn Fire(row: int64, x: int64, slot: int32) {
+        let c = self.cells.Get(slot);
+        // Reuse the first free slot. Selling a loaded tower leaves its shot in flight.
+        var i: int32 = 0;
+        while (i < self.shots.Len()) {
+            let p = self.shots.Get(i);
+            if (p.hp == 0) {
+                p.row = row;
+                p.kind = c.kind;
+                p.x = x;
+                p.hp = 1;
+                c.cooldown = 30;
+                if (c.kind == 3) { c.cooldown = 45; }
+                return;
+            }
+            i += 1;
+        }
+    }
+
+    fn Defend() {
+        var i: int64 = 0;
+        while (i < 32) {
+            let c = self.cells.Get(i as int32);
+            if (c.cooldown > 0) { c.cooldown -= 1; }
+            if (c.cooldown == 0) {
+                if (c.kind == 2) {
+                    self.pearls += 10;
+                    c.cooldown = 150;
+                } else if (c.kind == 1 || c.kind == 3) {
+                    let x = 139 + i % 8 * 60;
+                    let row = i / 8;
+                    if (self.farthest.Get(row as int32) > x) { self.Fire(row, x, i as int32); }
+                }
+            }
+            i += 1;
+        }
+    }
+
+    // Swept contact. For ties the lower spawn index wins.
+    fn Fly(slot: int32) {
+        let p = self.shots.Get(slot);
+        var target: int64 = -1;
+        var nearest: int64 = 650;
+        var i: int64 = 0;
+        while (i < self.spawned) {
+            let f = self.foes.Get(i as int32);
+            if (f.hp > 0 && f.row == p.row && f.x >= p.x - 1 && f.x <= p.x + 18 && f.x < nearest) {
+                target = i;
+                nearest = f.x;
+            }
+            i += 1;
+        }
+        p.x += 18;
+        if (target >= 0) {
+            let f = self.foes.Get(target as int32);
+            if (p.kind == 3) {
+                f.slow = 60;
+                f.hp -= 2;
+            } else {
+                f.hp -= 3;
+            }
+            if (f.hp <= 0) {
+                f.hp = 0;
+                f.kind = 0;
+                self.kills += 1;
+                self.pearls += 5;
+            }
+        }
+        if (target >= 0 || p.x > 605) {
+            p.hp = 0;
+            p.kind = 0;
+        }
+    }
+
+    pub fn Step(dt_ticks: int64) {
+        var n: int64 = 0;
+        while (n < dt_ticks && self.result == 0) {
+            self.tick += 1;
+            if (self.tick % 90 == 0) { self.pearls += 10; }
+            self.Spawn();
+            var i: int64 = 0;
+            while (i < 4) {
+                self.farthest.Set(i as int32, 0);
+                i += 1;
+            }
+            i = 0;
+            while (i < self.spawned) {
+                let f = self.foes.Get(i as int32);
+                if (f.hp > 0) {
+                    self.March(i as int32);
+                    if (self.result == 2) { return; }
+                    if (f.hp > 0 && self.farthest.Get(f.row as int32) < f.x) {
+                        self.farthest.Set(f.row as int32, f.x);
+                    }
+                }
+                i += 1;
+            }
+            self.Defend();
+            i = 0;
+            while (i < 32) {
+                let p = self.shots.Get(i as int32);
+                if (p.hp > 0) { self.Fly(i as int32); }
+                i += 1;
+            }
+            if (self.kills + 3 - self.lives == 36) { self.result = 1; }
+            n += 1;
+        }
+    }
+}
+
+pub fn Cost(kind: int64) -> int64 {
+    if (kind == 1) { return 50; }
+    if (kind == 2) { return 40; }
+    if (kind == 3) { return 70; }
+    if (kind == 4) { return 30; }
+    return 0;
+}
+
+pub fn TowerHp(kind: int64) -> int64 {
+    if (kind == 1 || kind == 3) { return 10; }
+    if (kind == 2) { return 8; }
+    if (kind == 4) { return 36; }
+    return 0;
+}
+
+pub fn FoeHp(kind: int64) -> int64 {
+    if (kind == 1) { return 22; }
+    if (kind == 2) { return 62; }
+    return 0;
+}
+
+pub fn New() -> State {
+    let cells: List<Cell> = List.New();
+    let foes: List<Foe> = List.New();
+    let shots: List<Shot> = List.New();
+    let farthest: List<int64> = List.New();
+    var i: int64 = 0;
+    while (i < 36) {
+        if (i < 4) { farthest.Push(0); }
+        if (i < 32) {
+            cells.Push(new Cell { kind: 0, hp: 0, cooldown: 0 });
+            // A projectile crosses the board within one reload interval.
+            shots.Push(new Shot { kind: 0, hp: 0, row: 0, x: 0 });
+        }
+        foes.Push(new Foe { kind: 0, hp: 0, row: 0, x: 0, slow: 0, bite: 0 });
+        i += 1;
+    }
+    return new State { tick: 0, pearls: 200, lives: 3, wave: 1, kills: 0, result: 0,
+        cells: cells, foes: foes, shots: shots, spawned: 0, farthest: farthest };
+}
+
+fn Mix(h: int64, v: int64) -> int64 {
+    return (h * 1000003 + v) % 2147483647;
+}
+
+pub fn Hash(s: State) -> int64 {
+    var h = Mix(7, s.tick);
+    h = Mix(h, s.pearls);
+    h = Mix(h, s.lives);
+    h = Mix(h, s.wave);
+    h = Mix(h, s.kills);
+    h = Mix(h, s.result);
+    h = Mix(h, s.spawned);
+    var i: int64 = 0;
+    while (i < 32) {
+        let c = s.cells.Get(i as int32);
+        h = Mix(h, c.kind);
+        h = Mix(h, c.hp);
+        h = Mix(h, c.cooldown);
+        let p = s.shots.Get(i as int32);
+        h = Mix(h, p.kind);
+        h = Mix(h, p.row);
+        h = Mix(h, p.x);
+        h = Mix(h, p.hp);
+        i += 1;
+    }
+    i = 0;
+    while (i < s.spawned) {
+        let f = s.foes.Get(i as int32);
+        h = Mix(h, f.kind);
+        h = Mix(h, f.hp);
+        h = Mix(h, f.row);
+        h = Mix(h, f.x);
+        h = Mix(h, f.slow);
+        h = Mix(h, f.bite);
+        i += 1;
+    }
+    return h;
+}

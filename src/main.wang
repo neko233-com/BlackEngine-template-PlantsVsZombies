@@ -1,0 +1,102 @@
+import "Letters.wang" as letters;
+import "Harbor.wang" as harbor;
+import "Game.wang" as game;
+import "World.wang" as world;
+import "Controls.wang" as play;
+import os;
+import fs;
+import png;
+import checksum;
+
+@Version("1")
+
+// Alternate scripted wins, unattended losses and dense mixed mouse input.
+// Reuse one controller so a reset must clear the previous match.
+fn Soak() {
+    let layout = harbor.Load();
+    Assert(layout.rows.Len() == 4 && letters.Atlas().Len() == 896);
+    let b = play.New();
+    var round: int64 = 0;
+    var ticks: int64 = 0;
+    var wins: int64 = 0;
+    var losses: int64 = 0;
+    while (round < 120) {
+        b.Key(82);
+        let s = b.state;
+        Assert(b.ready && !b.paused && s.tick == 0 && s.pearls == 200);
+        b.Key(32);
+        while (s.tick < 8000 && s.result == 0) {
+            if (round%3 == 0) { b.DemoTick(); }
+            else {
+                if (round%3 == 2) {
+                    let n = s.tick*97+round*351;
+                    b.Key(49+n%5);
+                    b.Pointer(n%690-25,(n*17/13)%290+54,true);
+                    // A pointer sample can also hit the pause button.
+                    if (b.paused) { b.Key(32); }
+                    if (s.tick%53 == 0) {
+                        b.Key(80);
+                        let before = world.Hash(s);
+                        b.Pointer(139,107,true);
+                        b.Tick();
+                        Assert(world.Hash(s) == before);
+                        b.Key(80);
+                    }
+                }
+                b.Tick();
+            }
+            Assert(s.pearls >= 0 && s.lives >= 0 && s.spawned <= 36 && s.kills <= s.spawned);
+        }
+        if (round%3 == 0) { Assert(s.result == 1 && world.Hash(s) == 649863896); }
+        if (round%3 == 1) { Assert(s.result == 2); }
+        Assert(s.result == 1 || s.result == 2);
+        let finalHash = world.Hash(s);
+        b.Tick();
+        Assert(world.Hash(s) == finalHash);
+        if (s.result == 1) { wins += 1; }
+        else { losses += 1; }
+        ticks += s.tick;
+        round += 1;
+    }
+    Io.Println("soak rounds={round} ticks={ticks} wins={wins} losses={losses}");
+}
+
+fn main() {
+    let args = Os.Args();
+    if (args.Len() == 1 && args.Get(0) == "--soak") { Soak(); return; }
+    Assert(args.Len() == 0);
+    let g = game.New();
+    let b = g.board;
+    while (b.state.tick < 2284 && b.state.result == 0) { b.DemoTick(); }
+    Assert(b.state.tick == 2284);
+    let before = world.Hash(b.state);
+    g.Draw();
+    let rgba = g.canvas.rgba;
+    let crc = checksum.crc32(rgba);
+    g.Draw();
+    Assert(checksum.crc32(rgba) == crc && world.Hash(b.state) == before);
+    let hd = Bytes.New(3686400);
+    var i: int32 = 0;
+    var lit: int64 = 0;
+    while (i < hd.Len()) {
+        let j = ((i/5120/2)*640 + (i%5120)/8)*4;
+        hd[i] = rgba[j];
+        hd[i+1] = rgba[j+1];
+        hd[i+2] = rgba[j+2];
+        hd[i+3] = rgba[j+3];
+        Assert(hd[i+3] == 255);
+        if (hd[i] > 0 || hd[i+1] > 0 || hd[i+2] > 0) { lit += 1; }
+        i += 4;
+    }
+    Assert(lit > 460800);
+    let max = png.encoded_len_rgba8(1280,720);
+    let out = png.encode_rgba8(hd,0,1280,720,5120,max);
+    Assert(out.ok);
+    let path = "build/shots/Tidewatch.png";
+    fs.write_byte_buf(path,out.data);
+    let data = fs.read_byte_buf(path);
+    let read = png.decode_rgba8(data,0,data.Len(),max,hd.Len());
+    Assert(read.ok && read.width == 1280 && read.height == 720);
+    Assert(checksum.crc32(hd) == checksum.crc32(read.data));
+    Io.Println("Tidewatch offline tick=2284 pixels={lit} logicalCRC={crc}");
+}

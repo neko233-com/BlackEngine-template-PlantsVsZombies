@@ -1,0 +1,28 @@
+@Version("1")
+
+// Hand-lettered 5x7 capitals, row masks 0..31 in base 32.
+let Alphabet: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-/%.";
+let Data: string =
+    "EHHVHHH" + "UHHUHHU" + "FGGGGGF" + "UHHHHHU" + "VGGUGGV" +
+    "VGGUGGG" + "FGGJHHF" + "HHHVHHH" + "E44444E" + "71111HE" +
+    "HIKOKIH" + "GGGGGGV" + "HRLLHHH" + "HPNLJHH" + "EHHHHHE" +
+    "UHHUGGG" + "EHHHLID" + "UHHUKIH" + "FGGE11U" + "V444444" +
+    "HHHHHHE" + "HHHHHA4" + "HHHLLLA" + "HHA4AHH" + "HHA4444" + "V1248GV" +
+    "EHJLPHE" + "4C4444E" + "EH1248V" + "U11611U" + "26AIV22" +
+    "VGGU11U" + "EGGUHHE" + "V112488" + "EHHEHHE" + "EHHF11E" +
+    "004V400" + "000V000" + "112448G" + "PH248HJ" + "00000CC";
+
+pub fn Atlas() -> bytes {
+    let rows = Bytes.New(128*7);
+    let alphabet = Alphabet.AsBytes();
+    let data = Data.AsBytes();
+    Assert(data.Len() == alphabet.Len()*7);
+    var i: int32 = 0;
+    while (i < data.Len()) {
+        var mask = (data[i] as int32)-48;
+        if (mask > 9) { mask -= 7; }
+        rows[(alphabet[i/7] as int32)*7+i%7] = mask;
+        i += 1;
+    }
+    return rows;
+}

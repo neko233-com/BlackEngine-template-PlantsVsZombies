@@ -1,0 +1,109 @@
+import "../../BlackEngine/src/core/Bmath.wang" as math2d;
+import "Ink.wang" as ink;
+import "Controls.wang" as play;
+import "Reef.wang" as reef;
+import "Sprites.wang" as art;
+import "World.wang" as world;
+import "Hud.wang" as hud;
+
+@Version("1")
+
+fn Health(p: ink.Canvas,x: int64,y: int64,hp: int64,total: int64,c: int64) {
+    p.Rect(x-15,y,30,5,0x182D48);
+    p.Rect(x-14,y+1,(hp*28+total-1)/total,3,c);
+}
+
+fn Target(p: ink.Canvas,x: int64,y: int64,c: int64) {
+    var i: int64 = 0;
+    while (i < 2) {
+        let a = x-27+i*42;
+        p.Rect(a,y-27,13,3,c);
+        p.Rect(a,y+22,13,3,c);
+        p.Rect(x-27+i*52,y-27,3,13,c);
+        p.Rect(x-27+i*52,y+12,3,13,c);
+        i += 1;
+    }
+}
+
+pub class Game {
+    board: play.Board;
+    canvas: ink.Canvas;
+    backdrop: ink.Canvas;
+    phase: float64;
+
+    pub fn Draw() {
+        let p = self.canvas;
+        let b = self.board;
+        let s = b.state;
+        let t = s.tick;
+        p.Copy(self.backdrop);
+        reef.Surf(p,t);
+        var i: int64 = 0;
+        while (i < 32) {
+            let c = s.cells.Get(i as int32);
+            let x = 139+i%8*60;
+            let y = 107+i/8*62;
+            if (b.hover == i) {
+                var color: int64 = 0xFFFBD7;
+                if ((c.kind > 0) != (b.tool == 5) || world.Cost(b.tool) > s.pearls) { color = 0xFF6544; }
+                Target(p,x,y,color);
+            } else if (b.pulse == i && b.age > 0) { Target(p,x,y,0xFFEA70); }
+            if (c.hp > 0) {
+                p.Oval(x,y+16,21,6,0x399467);
+                p.Oval(x,y+16,14,4,0x21665A);
+                art.Tower(p,c.kind,x,y-2,t+i*7);
+                let total = world.TowerHp(c.kind);
+                if (c.hp < total) { Health(p,x,y-28,c.hp,total,0xFCD759); }
+                if (c.kind == 2 && c.cooldown > 120) {
+                    let line = y-15-(150-c.cooldown)/4;
+                    p.Box(x+4,line-2,24,11,0x183552);
+                    p.Text(x+7,line,"+10",1,0xFFDC75);
+                }
+            }
+            i += 1;
+        }
+        i = 0;
+        while (i < s.spawned) {
+            let f = s.foes.Get(i as int32);
+            if (f.hp > 0) {
+                let y = 107+62*f.row;
+                p.Oval(f.x,y+16,20,5,0x276B61);
+                art.Foe(p,f.kind,f.x,y,t+i*3);
+                var c: int64 = 0xFF6551;
+                if (f.slow > 0) {
+                    c = 0x78EDFF;
+                    p.Rect(f.x-13,y+18,26,2,c);
+                    p.Rect(f.x-17,y+16,6,3,0xCEFFFF);
+                }
+                // Offset a second bar when a fast crab overtakes armor.
+                var bar = y-28;
+                var prior: int64 = 0;
+                while (prior < i) {
+                    let other = s.foes.Get(prior as int32);
+                    if (other.hp > 0 && f.row == other.row && f.x-other.x < 30 && other.x-f.x < 30) {
+                        bar = y+20;
+                        break;
+                    }
+                    prior += 1;
+                }
+                Health(p,f.x,bar,f.hp,world.FoeHp(f.kind),c);
+            }
+            i += 1;
+        }
+        i = 0;
+        while (i < 32) {
+            let shot = s.shots.Get(i as int32);
+            if (shot.hp > 0) {
+                let end = shot.x as float64;
+                let px = math2d.Lerpf(end-18.0,end,self.phase);
+                art.Shot(p,shot.kind,px as int64,102+62*shot.row,t);
+            }
+            i += 1;
+        }
+        hud.Draw(p,b);
+    }
+}
+
+pub fn New() -> Game {
+    return new Game {board:play.New(),canvas:ink.New(),backdrop:reef.Background(),phase:1.0};
+}
