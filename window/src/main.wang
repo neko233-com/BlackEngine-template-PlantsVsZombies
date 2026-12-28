@@ -1,3 +1,4 @@
+import "../../src/Logger.wang" as Logger;
 import gui;
 import os;
 import "../../src/Locale.wang" as loc;
@@ -62,7 +63,7 @@ fn main() {
         i0+=1;
     }
     let lang=loc.Resolve(tag);
-    Io.Println("UI {tag} -> {lang}");
+    Logger.Info("UI {tag} -> {lang}");
     let s=play.New(lang);
     if (smoke) {
         s.StartChoose(1);
@@ -97,7 +98,7 @@ fn main() {
             let x=fit.X(v.host.x);
             let y=fit.Y(v.host.y);
             if (trace && (v.key!=0 || v.host.hover)) {
-                Io.Println("event key={v.key} x={v.host.x} y={v.host.y} logical={x},{y} hover={v.host.hover} scene={s.scene}");
+                Logger.Debug("event key={v.key} x={v.host.x} y={v.host.y} logical={x},{y} hover={v.host.hover} scene={s.scene}");
             }
             if (v.key==513) { s.Pointer(x,y,true,false); }
             else if (v.key==516) { s.Pointer(x,y,false,true); }
@@ -137,7 +138,7 @@ fn main() {
     gui.shutdown(v);
     if (smoke) {
         let st=s.state;
-        Io.Println("PlantsVsZombies frames={frames} tick={st.tick} wave={st.waveNum} result={st.result} captured={captured} drawAvgUs={drawMicros/(frames-10)} totalAvgUs={totalMicros/(frames-10)}");
+        Logger.Info("PlantsVsZombies frames={frames} tick={st.tick} wave={st.waveNum} result={st.result} captured={captured} drawAvgUs={drawMicros/(frames-10)} totalAvgUs={totalMicros/(frames-10)}");
         Assert(captured);
     }
 }

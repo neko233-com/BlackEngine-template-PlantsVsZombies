@@ -1,3 +1,4 @@
+import "Logger.wang" as Logger;
 import "Draw.wang" as draw;
 import "Controls.wang" as play;
 import "Locale.wang" as loc;
@@ -49,7 +50,7 @@ fn SaveShot(s: play.Session,path: string) {
     var lit: int64=0;
     var i: int32=0;
     while (i<hd.Len()) {
-        if (hd[i+3] != 255) { Io.Println("bad alpha at {i}: {hd[i+3]}"); Assert(false); }
+        if (hd[i+3] != 255) { Logger.Error("bad alpha at {i}: {hd[i+3]}"); Assert(false); }
         if (hd[i]>0 || hd[i+1]>0 || hd[i+2]>0) { lit += 1; }
         i += 4;
     }
@@ -67,7 +68,7 @@ fn SaveShot(s: play.Session,path: string) {
     let read=png.decode_rgba8(data,0,data.Len(),max,hd.Len());
     Assert(read.ok && read.width==width && read.height==height);
     Assert(checksum.crc32(hd)==checksum.crc32(read.data));
-    Io.Println("shot {path} lit={lit} crc={crc}");
+    Logger.Info("shot {path} lit={lit} crc={crc}");
 }
 
 fn Proof(lang: string) {
@@ -80,7 +81,7 @@ fn Proof(lang: string) {
     var i: int64=0;
     while (i<165) { s.Tick(); i += 1; }
     Assert(s.scene==play.SCENE_CHOOSE);
-    Io.Println("choose entered");
+    Logger.Info("choose entered");
     SaveShot(s,"build/shots/03-Choose.png");
     var k: int64=0;
     while (k<10) {
@@ -89,9 +90,9 @@ fn Proof(lang: string) {
         s.Pointer(22+col*53+10,122+row*69+45,true,false);
         k += 1;
     }
-    Io.Println("selected={s.selected.Len()}");
+    Logger.Info("selected={s.selected.Len()}");
     s.Pointer(200,560,true,false);
-    Io.Println("after start scene={s.scene}");
+    Logger.Info("after start scene={s.scene}");
     Assert(s.scene==play.SCENE_PLAY);
     Script(s,2200);
     SaveShot(s,"build/shots/04-Day.png");
@@ -127,7 +128,7 @@ fn Soak() {
         let h=s.state.Hash();
         s.state.Step(10);
         if (s.state.result != 0) { Assert(s.state.Hash()==h); }
-        Io.Println("level={level} tick={s.state.tick} wave={s.state.waveNum} result={s.state.result} hash={h}");
+        Logger.Info("level={level} tick={s.state.tick} wave={s.state.waveNum} result={s.state.result} hash={h}");
         level += 1;
     }
 }
@@ -143,6 +144,6 @@ fn main() {
         Panic("Expected [--lang locale] or --soak");
     }
     let lang=loc.Resolve(tag);
-    Io.Println("UI {tag} -> {lang}");
+    Logger.Info("UI {tag} -> {lang}");
     Proof(lang);
 }

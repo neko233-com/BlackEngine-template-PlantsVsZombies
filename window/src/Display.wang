@@ -1,3 +1,4 @@
+import "../../src/Logger.wang" as Logger;
 import gui;
 import fs;
 import png;
@@ -76,7 +77,7 @@ pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
     let ch=v.height;
     let vw=fit.w;
     let vh=fit.h;
-    Io.Println("OpenGL client {v.width}x{ch}, viewport {vw}x{vh}");
+    Logger.Info("OpenGL client {v.width}x{ch}, viewport {vw}x{vh}");
     Assert(vw>0 && vh>0 && vw<=v.width && vh<=ch);
     let client=Ptr.Alloc(vw*vh*4);
     Assert(!Ptr.IsNull(client));
@@ -92,7 +93,7 @@ pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
         sampled+=1;
     }
     Ptr.Free(client);
-    Io.Println("client lit={lit}/{sampled}");
+    Logger.Info("client lit={lit}/{sampled}");
     Assert(lit*10>sampled*9);
     let w=viewport.Width;
     let h=viewport.Height;
@@ -118,5 +119,5 @@ pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
     let out=png.encode_rgba8(pixels,0,width,height,width*4,size);
     Assert(out.ok && out.data.Len()==size);
     fs.write_byte_buf("build/shots/PlantsVsZombiesGPU.png",out.data);
-    Io.Println("GPU texture {w}x{h} verified={count} bytes");
+    Logger.Info("GPU texture {w}x{h} verified={count} bytes");
 }
