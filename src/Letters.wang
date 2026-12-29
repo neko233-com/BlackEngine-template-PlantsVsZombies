@@ -7,17 +7,17 @@ fn Keys() -> string {
 }
 
 pub fn Alphabet() -> string {
-    let keys = Keys().Split(" ");
-    let languages = "zh-Hans zh-Hant en".Split(" ");
+    const keys = Keys().Split(" ");
+    const languages = "zh-Hans zh-Hant en".Split(" ");
     var out = " 0123456789:/+-%()!?,.'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     var k: int32 = 0;
     while (k < languages.Len()) {
         var j: int32 = 0;
         while (j < keys.Len()) {
-            let line = loc.Text(languages.Get(k),keys.Get(j)).Split("");
+            const line = loc.Text(languages.Get(k),keys.Get(j)).Split("");
             var i: int32 = 0;
             while (i < line.Len()) {
-                let ch = line.Get(i);
+                const ch = line.Get(i);
                 if (out.IndexOf(ch) < 0) { out = out+ch; }
                 i += 1;
             }
@@ -42,7 +42,7 @@ pub class Font {
     }
 
     pub fn Width(s: string,size: int64) -> int64 {
-        let chars = s.Split("");
+        const chars = s.Split("");
         var total: int64 = 0;
         var i: int32 = 0;
         while (i < chars.Len()) {
@@ -54,10 +54,10 @@ pub class Font {
 }
 
 pub fn Load() -> Font {
-    let mask = fs.read_byte_buf("assets/type/Garden.mask");
-    let chars = fs.read_text("assets/type/Garden.txt").Split("");
+    const mask = fs.read_byte_buf("assets/type/Garden.mask");
+    const chars = fs.read_text("assets/type/Garden.txt").Split("");
     Assert(mask.Len() == chars.Len()*5185);
-    let ids: Map<string,int32> = Map.New();
+    const ids: Map<string,int32> = Map.New();
     var i: int32 = 0;
     while (i < chars.Len()) {
         ids.Set(chars.Get(i),i);

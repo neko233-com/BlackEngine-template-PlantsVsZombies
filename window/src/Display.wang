@@ -6,12 +6,12 @@ import "Viewport.wang" as viewport;
 
 @Version("1")
 
-let Texture2D: int64 = 3553;
-let Rgba: int64 = 6408;
-let U8: int64 = 5121;
+const Texture2D: int64 = 3553;
+const Rgba: int64 = 6408;
+const U8: int64 = 5121;
 
 fn Proc(name: string) -> ptr {
-    let address = gui.gl_proc(name);
+    const address = gui.gl_proc(name);
     if (Ptr.IsNull(address)) { Panic("PlantsVsZombies needs OpenGL " + name); }
     return address;
 }
@@ -23,13 +23,13 @@ pub class Display {
     upload: ptr;
 
     pub fn Paint(v: gui.Ui, fit: viewport.Fit, pixels: bytes) {
-        let w = self.surface.width;
-        let h = self.surface.height;
+        const w = self.surface.width;
+        const h = self.surface.height;
         Assert(pixels.Len() == w * h * 4 && pixels.Len() % 16 == 0);
         var i: int32 = 0;
         while (i < pixels.Len()) {
-            let lanes = Simd.Load(pixels, i);
-            let dst = Ptr.Add(self.staging, i);
+            const lanes = Simd.Load(pixels, i);
+            const dst = Ptr.Add(self.staging, i);
             Ptr.StoreI32(dst, Simd.Lane(lanes, 0));
             Ptr.StoreI32(Ptr.Add(dst, 4), Simd.Lane(lanes, 1));
             Ptr.StoreI32(Ptr.Add(dst, 8), Simd.Lane(lanes, 2));
@@ -53,11 +53,11 @@ pub class Display {
 
 pub fn Open(v: gui.Ui) -> Display {
     Assert(gui.activate(v));
-    let w = viewport.Width;
-    let h = viewport.Height;
-    let memory = Ptr.Alloc(4 * w * h);
+    const w = viewport.Width;
+    const h = viewport.Height;
+    const memory = Ptr.Alloc(4 * w * h);
     Assert(!Ptr.IsNull(memory));
-    let texture = gui.blank();
+    const texture = gui.blank();
     Ptr.CallVoid(Proc("glGenTextures"), 1, memory);
     texture.image.id = Ptr.LoadI32(memory);
     Assert(texture.image.id > 0);
@@ -66,7 +66,7 @@ pub fn Open(v: gui.Ui) -> Display {
     texture.image.h = h;
     texture.width = w;
     texture.height = h;
-    let bind = Proc("glBindTexture");
+    const bind = Proc("glBindTexture");
     Ptr.CallVoid(bind, Texture2D, texture.image.id);
     Ptr.CallVoid(Proc("glTexImage2D"), Texture2D, 0, Rgba, w, h, 0, Rgba, U8, Ptr.Null());
     Assert(Ptr.CallI32(Proc("glGetError")) == 0);
@@ -74,12 +74,12 @@ pub fn Open(v: gui.Ui) -> Display {
 }
 
 pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
-    let ch=v.height;
-    let vw=fit.w;
-    let vh=fit.h;
+    const ch=v.height;
+    const vw=fit.w;
+    const vh=fit.h;
     Logger.Info("OpenGL client {v.width}x{ch}, viewport {vw}x{vh}");
     Assert(vw>0 && vh>0 && vw<=v.width && vh<=ch);
-    let client=Ptr.Alloc(vw*vh*4);
+    const client=Ptr.Alloc(vw*vh*4);
     Assert(!Ptr.IsNull(client));
     Ptr.CallVoid(Proc("glReadPixels"),fit.left,ch-fit.top-vh,vw,vh,Rgba,U8,client);
     Assert(Ptr.CallI32(Proc("glGetError"))==0);
@@ -87,7 +87,7 @@ pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
     var sampled:int64=0;
     var pos:int64=0;
     while (pos<vw*vh) {
-        let at=Ptr.Add(client,pos*4);
+        const at=Ptr.Add(client,pos*4);
         if (Ptr.LoadU8(at)>0 || Ptr.LoadU8(Ptr.Add(at,1))>0 || Ptr.LoadU8(Ptr.Add(at,2))>0) { lit+=1; }
         pos+=37;
         sampled+=1;
@@ -95,28 +95,28 @@ pub fn Capture(v: gui.Ui, fit: viewport.Fit, screen: Display, source: bytes) {
     Ptr.Free(client);
     Logger.Info("client lit={lit}/{sampled}");
     Assert(lit*10>sampled*9);
-    let w=viewport.Width;
-    let h=viewport.Height;
-    let count=w*h*4;
+    const w=viewport.Width;
+    const h=viewport.Height;
+    const count=w*h*4;
     Assert(source.Len()==count);
-    let raw=Ptr.Alloc(count);
+    const raw=Ptr.Alloc(count);
     Assert(!Ptr.IsNull(raw));
     Ptr.CallVoid(screen.bind,Texture2D,screen.surface.image.id);
     Ptr.CallVoid(Proc("glGetTexImage"),Texture2D,0,Rgba,U8,raw);
     Assert(Ptr.CallI32(Proc("glGetError"))==0);
-    let pixels=Bytes.New(count as int32);
+    const pixels=Bytes.New(count as int32);
     var i:int32=0;
     while (i<pixels.Len()) {
-        let value=Ptr.LoadU8(Ptr.Add(raw,i));
+        const value=Ptr.LoadU8(Ptr.Add(raw,i));
         Assert(value==source[i]);
         pixels[i]=value as int32;
         i+=1;
     }
     Ptr.Free(raw);
-    let width=w as int32;
-    let height=h as int32;
-    let size=png.encoded_len_rgba8(width,height);
-    let out=png.encode_rgba8(pixels,0,width,height,width*4,size);
+    const width=w as int32;
+    const height=h as int32;
+    const size=png.encoded_len_rgba8(width,height);
+    const out=png.encode_rgba8(pixels,0,width,height,width*4,size);
     Assert(out.ok && out.data.Len()==size);
     fs.write_byte_buf("build/shots/PlantsVsZombiesGPU.png",out.data);
     Logger.Info("GPU texture {w}x{h} verified={count} bytes");

@@ -4,7 +4,7 @@ import "../src/World.wang" as w;
 @Version("1")
 
 fn Cards(all: bool) -> List<int64> {
-    let out: List<int64> = List.New();
+    const out: List<int64> = List.New();
     if (all) {
         var k: int64 = 0;
         while (k < d.PLAYABLE_CARDS) { out.Push(k); k += 1; }
@@ -21,7 +21,7 @@ fn Cards(all: bool) -> List<int64> {
 fn AllLevelsBuildWaves() {
     var level: int64 = 1;
     while (level <= d.LevelCount()) {
-        let s = w.New(level,Cards(true));
+        const s = w.New(level,Cards(true));
         Assert(s.rows == d.MapRows(s.bg));
         Assert(s.waves.Len() > 0);
         Assert(s.cars.Len() == s.rows);
@@ -32,7 +32,7 @@ fn AllLevelsBuildWaves() {
 
 @Test
 fn PlacementRules() {
-    let s = w.New(1,Cards(true));
+    const s = w.New(1,Cards(true));
     Assert(s.sun == 150);
     Assert(!s.Place(0,0,d.PEASHOOTER));
     Assert(!s.Place(2,9,d.PEASHOOTER));
@@ -54,7 +54,7 @@ fn PlacementRules() {
 
 @Test
 fn SunflowerAndSkySun() {
-    let s = w.New(1,Cards(true));
+    const s = w.New(1,Cards(true));
     Assert(s.Place(2,0,d.SUNFLOWER));
     s.Step(300);
     var found: int64 = 0;
@@ -64,22 +64,22 @@ fn SunflowerAndSkySun() {
         i += 1;
     }
     Assert(found >= 1);
-    let sun = s.suns.Get(0);
+    const sun = s.suns.Get(0);
     Assert(s.CollectSun(sun.x,sun.y));
     Assert(s.sun >= 125);
 }
 
 @Test
 fn PeashooterKillsFirstWave() {
-    let s = w.New(1,Cards(true));
+    const s = w.New(1,Cards(true));
     Assert(s.Place(2,0,d.SUNFLOWER));
     Assert(s.Place(2,1,d.PEASHOOTER));
     s.Step(900);
     Assert(s.waveNum == 1);
     s.Step(3000);
     Assert(s.tick == 3900);
-    let a = w.New(1,Cards(true));
-    let b = w.New(1,Cards(true));
+    const a = w.New(1,Cards(true));
+    const b = w.New(1,Cards(true));
     Assert(a.Place(2,1,d.PEASHOOTER));
     Assert(b.Place(2,1,d.PEASHOOTER));
     a.Step(1200);
@@ -90,30 +90,30 @@ fn PeashooterKillsFirstWave() {
 
 @Test
 fn SleepingMushroomsAndCoffee() {
-    let s = w.New(4,Cards(true));
+    const s = w.New(4,Cards(true));
     Assert(s.Place(0,0,d.PUFFSHROOM));
     Assert(s.plants.Get(0).state == w.SLEEP);
     Assert(!s.Place(0,0,d.COFFEEBEAN));
-    let s2 = w.New(6,Cards(true));
+    const s2 = w.New(6,Cards(true));
     Assert(s2.Place(0,0,d.PUFFSHROOM));
     Assert(s2.plants.Get(0).state == w.IDLE);
 }
 
 @Test
 fn PoolLilyPad() {
-    let s = w.New(9,Cards(true));
+    const s = w.New(9,Cards(true));
     Assert(!s.Place(2,0,d.PEASHOOTER));
     Assert(s.Place(2,0,d.LILYPAD));
     Assert(s.Place(2,0,d.PUFFSHROOM));
     Assert(s.Place(3,0,d.SEASHROOM));
-    let s2 = w.New(9,Cards(true));
+    const s2 = w.New(9,Cards(true));
     Assert(s2.Place(3,0,d.SEASHROOM));
     Assert(s2.plants.Get(0).state == w.SLEEP);
 }
 
 @Test
 fn NightGraves() {
-    let s = w.New(8,Cards(true));
+    const s = w.New(8,Cards(true));
     var graves: int64 = 0;
     var i: int32 = 0;
     while (i < s.plants.Len()) {
@@ -125,10 +125,10 @@ fn NightGraves() {
 
 @Test
 fn TerminalStatesFreeze() {
-    let s = w.New(1,Cards(false));
+    const s = w.New(1,Cards(false));
     s.Step(30000);
     Assert(s.result == 2);
-    let h = s.Hash();
+    const h = s.Hash();
     s.Step(100);
     Assert(s.Hash() == h);
 }

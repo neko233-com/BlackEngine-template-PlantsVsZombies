@@ -11,10 +11,10 @@ import checksum;
 @Version("1")
 
 fn Collect(s: play.Session) {
-    let st=s.state;
+    const st=s.state;
     var i: int32 = 0;
     while (i < st.suns.Len()) {
-        let u=st.suns.Get(i);
+        const u=st.suns.Get(i);
         if (u.alive) { st.CollectSun(u.x,u.y); }
         i += 1;
     }
@@ -23,7 +23,7 @@ fn Collect(s: play.Session) {
 fn Script(s: play.Session,target: int64) {
     while (s.state.tick < target && s.state.result == 0) {
         Collect(s);
-        let st=s.state;
+        const st=s.state;
         if (st.tick == 0) {
             if (st.bg == d.BG_SINGLE) {
                 st.Place(2,0,d.SUNFLOWER);
@@ -45,7 +45,7 @@ fn Script(s: play.Session,target: int64) {
 
 fn SaveShot(s: play.Session,path: string) {
     draw.Draw(s);
-    let hd=s.canvas.rgba;
+    const hd=s.canvas.rgba;
     Assert(hd.Len()==800*600*4);
     var lit: int64=0;
     var i: int32=0;
@@ -55,24 +55,24 @@ fn SaveShot(s: play.Session,path: string) {
         i += 4;
     }
     Assert(lit > 200000);
-    let crc=checksum.crc32(hd);
+    const crc=checksum.crc32(hd);
     draw.Draw(s);
     Assert(checksum.crc32(hd)==crc);
-    let width=800 as int32;
-    let height=600 as int32;
-    let max=png.encoded_len_rgba8(width,height);
-    let out=png.encode_rgba8(hd,0,width,height,width*4,max);
+    const width=800 as int32;
+    const height=600 as int32;
+    const max=png.encoded_len_rgba8(width,height);
+    const out=png.encode_rgba8(hd,0,width,height,width*4,max);
     Assert(out.ok);
     fs.write_byte_buf(path,out.data);
-    let data=fs.read_byte_buf(path);
-    let read=png.decode_rgba8(data,0,data.Len(),max,hd.Len());
+    const data=fs.read_byte_buf(path);
+    const read=png.decode_rgba8(data,0,data.Len(),max,hd.Len());
     Assert(read.ok && read.width==width && read.height==height);
     Assert(checksum.crc32(hd)==checksum.crc32(read.data));
     Logger.Info("shot {path} lit={lit} crc={crc}");
 }
 
 fn Proof(lang: string) {
-    let s=play.New(lang);
+    const s=play.New(lang);
     SaveShot(s,"build/shots/01-Menu.png");
     s.Pointer(653,520,true,false);
     SaveShot(s,"build/shots/02-Help.png");
@@ -85,8 +85,8 @@ fn Proof(lang: string) {
     SaveShot(s,"build/shots/03-Choose.png");
     var k: int64=0;
     while (k<10) {
-        let row=k/8;
-        let col=k%8;
+        const row=k/8;
+        const col=k%8;
         s.Pointer(22+col*53+10,122+row*69+45,true,false);
         k += 1;
     }
@@ -99,14 +99,14 @@ fn Proof(lang: string) {
     s.Pointer(740,15,true,false);
     SaveShot(s,"build/shots/05-Pause.png");
     s.Pointer(300,470,true,false);
-    let night=play.New(lang);
+    const night=play.New(lang);
     night.StartChoose(8);
     var n: int32=0;
     while (n<10) { night.selected.Push(n as int64); n += 1; }
     night.StartPlay();
     Script(night,1200);
     SaveShot(night,"build/shots/06-Night.png");
-    let pool=play.New(lang);
+    const pool=play.New(lang);
     pool.StartChoose(10);
     n = 0;
     while (n<10) { pool.selected.Push(n as int64); n += 1; }
@@ -118,14 +118,14 @@ fn Proof(lang: string) {
 fn Soak() {
     var level: int64=1;
     while (level <= d.LevelCount()) {
-        let s=play.New("en");
+        const s=play.New("en");
         s.StartChoose(level);
         var k: int64=0;
         while (k<10) { s.selected.Push(k); k += 1; }
         s.StartPlay();
         Script(s,3000);
         draw.Draw(s);
-        let h=s.state.Hash();
+        const h=s.state.Hash();
         s.state.Step(10);
         if (s.state.result != 0) { Assert(s.state.Hash()==h); }
         Logger.Info("level={level} tick={s.state.tick} wave={s.state.waveNum} result={s.state.result} hash={h}");
@@ -134,7 +134,7 @@ fn Soak() {
 }
 
 fn main() {
-    let args=Os.Args();
+    const args=Os.Args();
     var tag=os.locale();
     if (args.Len()==1 && args.Get(0)=="--soak") { Soak(); return; }
     if (args.Len()==2) {
@@ -143,7 +143,7 @@ fn main() {
     } else if (args.Len()>0) {
         Panic("Expected [--lang locale] or --soak");
     }
-    let lang=loc.Resolve(tag);
+    const lang=loc.Resolve(tag);
     Logger.Info("UI {tag} -> {lang}");
     Proof(lang);
 }

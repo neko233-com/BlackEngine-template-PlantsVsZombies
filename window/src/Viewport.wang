@@ -1,9 +1,9 @@
 @Version("1")
 
-pub let Width: int64 = 800;
-pub let Height: int64 = 600;
-pub let LogicalWidth: int64 = 800;
-pub let LogicalHeight: int64 = 600;
+pub const Width: int64 = 800;
+pub const Height: int64 = 600;
+pub const LogicalWidth: int64 = 800;
+pub const LogicalHeight: int64 = 600;
 
 pub class Fit {
     left: int64;
@@ -43,10 +43,10 @@ pub class Clock {
     fraction: int64;
 
     pub fn Advance(now: int64) -> int64 {
-        let elapsed = now-self.previous;
+        const elapsed = now-self.previous;
         if (elapsed <= 0) { return 0; }
         self.previous = now;
-        let units = (elapsed%1000000)*50+self.fraction;
+        const units = (elapsed%1000000)*50+self.fraction;
         self.fraction = units%1000000;
         if (elapsed >= 1000000 || units/1000000 > 5) { return 5; }
         return units/1000000;

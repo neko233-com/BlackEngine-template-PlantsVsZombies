@@ -35,14 +35,14 @@ fn Fallbacks() {
 
 @Test
 fn TranslationCoverage() {
-    let keys=Keys().Split(" ");
+    const keys=Keys().Split(" ");
     Assert(keys.Len() == 50);
     var i: int32 = 0;
     while (i < keys.Len()) {
-        let key=keys.Get(i);
-        let hans=loc.Text("zh-Hans",key);
-        let hant=loc.Text("zh-Hant",key);
-        let en=loc.Text("en",key);
+        const key=keys.Get(i);
+        const hans=loc.Text("zh-Hans",key);
+        const hant=loc.Text("zh-Hant",key);
+        const en=loc.Text("en",key);
         Assert(hans != "" && hans != key);
         Assert(hant != "" && hant != key);
         Assert(en != "" && en != key);
@@ -52,11 +52,11 @@ fn TranslationCoverage() {
 
 @Test
 fn BakedGlyphsCoverAllText() {
-    let f=letters.Load();
-    let all=letters.Alphabet().Split("");
+    const f=letters.Load();
+    const all=letters.Alphabet().Split("");
     var i: int32 = 0;
     while (i < all.Len()) {
-        let ch=all.Get(i);
+        const ch=all.Get(i);
         Assert(f.Width(ch,20) > 0);
         i += 1;
     }

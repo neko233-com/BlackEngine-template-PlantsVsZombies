@@ -5,29 +5,29 @@ import fs;
 @Version("1")
 
 fn main() {
-    let f = typeface.DynamicFontLoad("assets/type/DroidSansFallback.ttf");
+    const f = typeface.DynamicFontLoad("assets/type/DroidSansFallback.ttf");
     Assert(typeface.DynamicFontValid(f));
-    let alphabet = letters.Alphabet();
-    let chars = alphabet.Split("");
-    let mask = Bytes.New(chars.Len()*5185);
+    const alphabet = letters.Alphabet();
+    const chars = alphabet.Split("");
+    const mask = Bytes.New(chars.Len()*5185);
     var i: int32 = 0;
     while (i < chars.Len()) {
-        let ch = chars.Get(i);
+        const ch = chars.Get(i);
         if (typeface.DynamicFontGlyphIndex(f,ch) == 0) { Panic("Missing glyph: "+ch); }
-        let bmp = typeface.DynamicFontBitmap(f,ch,56);
-        let base = i*5185;
+        const bmp = typeface.DynamicFontBitmap(f,ch,56);
+        const base = i*5185;
         mask[base] = typeface.DynamicFontAdvancePx(f,ch,56) as int32;
         var y: int64 = 0;
         var lit: int64 = 0;
         while (y < bmp.height) {
-            let py = 53+bmp.offsetY+y;
+            const py = 53+bmp.offsetY+y;
             var x: int64 = 0;
             while (x < bmp.width) {
-                let px = 7+bmp.offsetX+x;
-                let a = bmp.pixels.Get((y*bmp.width+x) as int32);
+                const px = 7+bmp.offsetX+x;
+                const a = bmp.pixels.Get((y*bmp.width+x) as int32);
                 if (a > 0) {
                     Assert(px >= 0 && px < 72 && py >= 0 && py < 72);
-                    let index = (py*72+px) as int32;
+                    const index = (py*72+px) as int32;
                     mask[base+1+index] = a as int32;
                     lit += 1;
                 }

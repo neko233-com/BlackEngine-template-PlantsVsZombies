@@ -15,15 +15,15 @@ fn IsNested(kind: int64) -> bool {
 }
 
 fn Button(s: play.Session,x: int64,y: int64,key: string,hover: bool) {
-    let c=s.canvas;
-    let st=s.store;
+    const c=s.canvas;
+    const st=s.store;
     st.Draw(c,st.ScreenPath("UniversalButton"),x,y,111,26,255);
     c.TextCenter(x+55,y+5,loc.Text(s.lang,key),14,0x2C355C);
 }
 
 fn Modal(s: play.Session) {
-    let c=s.canvas;
-    let st=s.store;
+    const c=s.canvas;
+    const st=s.store;
     st.Draw(c,st.ScreenPath("BigMenu"),150,0,528,550,255);
     var green=0x55C800;
     if (s.hoverX>=220 && s.hoverX<=596 && s.hoverY>=440 && s.hoverY<=536) { green=0x9DFE44; }
@@ -36,23 +36,23 @@ fn Modal(s: play.Session) {
 }
 
 fn SunCounter(s: play.Session,value: int64) {
-    let c=s.canvas;
+    const c=s.canvas;
     c.Fill(21,63,35,17,0xEAE9AB,255);
     c.TextCenter(38,64,"{value}",12,0x303C70);
 }
 
 fn Card(s: play.Session,kind: int64,x: int64,y: int64,alpha: int64,cost: int64) {
-    let st=s.store;
-    let c=s.canvas;
+    const st=s.store;
+    const c=s.canvas;
     st.Draw(c,st.CardPath(d.PlantName(kind)),x,y,50,70,alpha);
-    let digits="{cost}";
+    const digits="{cost}";
     s.canvas.TextRight(x+35,y+52,digits,10,0x000000);
 }
 
 fn Chooser(s: play.Session) {
-    let c=s.canvas;
-    let st=s.store;
-    let s0=s.state;
+    const c=s.canvas;
+    const st=s.store;
+    const s0=s.state;
     st.DrawOpaqueCrop(c,st.BackgroundPath(d.BackgroundName(s0.bg)),220,0,0,0,800,600);
     st.Draw(c,st.ScreenPath("ChooserBackground"),0,0,596,87,255);
     SunCounter(s,s0.sun);
@@ -63,11 +63,11 @@ fn Chooser(s: play.Session) {
     }
     var i: int32 = 0;
     while (i < d.PLAYABLE_CARDS) {
-        let kind=i as int64;
-        let row=kind/8;
-        let col=kind%8;
-        let x=22+col*53;
-        let y=122+row*69;
+        const kind=i as int64;
+        const row=kind/8;
+        const col=kind%8;
+        const x=22+col*53;
+        const y=122+row*69;
         var alpha: int64 = 255;
         var selected: bool = false;
         var j: int32 = 0;
@@ -87,7 +87,7 @@ fn Chooser(s: play.Session) {
     }
     i = 0;
     while (i < s.selected.Len()) {
-        let kind=s.selected.Get(i);
+        const kind=s.selected.Get(i);
         Card(s,kind,77+(i as int64)*51,8,255,d.PlantCost(kind));
         i += 1;
     }
@@ -107,9 +107,9 @@ fn Chooser(s: play.Session) {
 }
 
 fn DrawPlant(s: play.Session,p: w.Plant) {
-    let st=s.store;
-    let c=s.canvas;
-    let name=d.PlantName(p.kind);
+    const st=s.store;
+    const c=s.canvas;
+    const name=d.PlantName(p.kind);
     var prefix=name;
     var dir=if_nested_dir(p.kind,name,prefix);
     var frame: int64 = (p.anim/4 + p.frame) % 64;
@@ -117,7 +117,7 @@ fn DrawPlant(s: play.Session,p: w.Plant) {
     if (p.state==w.SLEEP) {
         if (IsNested(p.kind)) { prefix = name+"Sleep"; dir=st.PlantDir(name,prefix); }
     } else if (p.kind==d.WALLNUT || p.kind==d.TALLNUT || p.kind==d.GARLIC || p.kind==d.PUMPKINHEAD) {
-        let maxHp=d.PlantHp(p.kind);
+        const maxHp=d.PlantHp(p.kind);
         if (p.hp <= maxHp/3) { prefix=name+"_cracked2"; dir=st.PlantDir(name,prefix); }
         else if (p.hp <= maxHp*2/3) { prefix=name+"_cracked1"; dir=st.PlantDir(name,prefix); }
     } else if (p.kind==d.CHOMPER) {
@@ -133,16 +133,16 @@ fn DrawPlant(s: play.Session,p: w.Plant) {
         if (p.state==w.BOOM) {
             prefix="JalapenoExplode"; dir=st.PlantDir(name,prefix);
             frame=(40-p.timer)/5;
-            let fw=st.FrameWidth(st.PlantKey(name,prefix,prefix),dir,prefix,frame);
-            let fh=st.FrameHeight(st.PlantKey(name,prefix,prefix),dir,prefix,frame);
+            const fw=st.FrameWidth(st.PlantKey(name,prefix,prefix),dir,prefix,frame);
+            const fh=st.FrameHeight(st.PlantKey(name,prefix,prefix),dir,prefix,frame);
             st.DrawFrame(c,st.PlantKey(name,prefix,prefix),dir,prefix,frame,0,0,0,0,35,p.y-fh,fw,fh,255);
             return;
         }
         frame=(40-p.timer)/5;
     } else if (p.kind==d.ICESHROOM) {
         if (p.state==w.BOOM) {
-            let key=st.PlantKey(name,"IceShroomSnow","IceShroomSnow");
-            let d2=st.PlantDir(name,"IceShroomSnow");
+            const key=st.PlantKey(name,"IceShroomSnow","IceShroomSnow");
+            const d2=st.PlantDir(name,"IceShroomSnow");
             st.DrawFrame(c,key,d2,"IceShroomSnow",0,0,0,0,0,100,0,800,500,220);
             return;
         }
@@ -187,11 +187,11 @@ fn DrawPlant(s: play.Session,p: w.Plant) {
         dir=st.PlantDir("Hole",prefix);
         frame=0;
     }
-    let key=st.PlantKey(name,prefix,prefix);
-    let count=st.FrameCount(key,dir,prefix);
+    const key=st.PlantKey(name,prefix,prefix);
+    const count=st.FrameCount(key,dir,prefix);
     frame = frame % count;
-    let fw=st.FrameWidth(key,dir,prefix,frame);
-    let fh=st.FrameHeight(key,dir,prefix,frame);
+    const fw=st.FrameWidth(key,dir,prefix,frame);
+    const fh=st.FrameHeight(key,dir,prefix,frame);
     if (p.kind==d.LILYPAD) {
         st.DrawFrame(c,key,dir,prefix,frame,0,0,0,0,p.x-fw/2,p.y-26,fw,26,alpha);
     } else if (p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT || p.kind==d.GRAVE) {
@@ -208,20 +208,20 @@ fn if_nested_dir(kind: int64,name: string,prefix: string) -> string {
 }
 
 fn DrawZombie(s: play.Session,z: w.Zombie) {
-    let st=s.store;
-    let c=s.canvas;
-    let key=st.ZombieKey(z.folder,z.anim);
-    let dir=st.ZombieDir(z.folder,z.anim);
-    let count=st.FrameCount(key,dir,z.anim);
-    let frame=z.frame % count;
-    let fw=st.FrameWidth(key,dir,z.anim,frame);
-    let fh=st.FrameHeight(key,dir,z.anim,frame);
+    const st=s.store;
+    const c=s.canvas;
+    const key=st.ZombieKey(z.folder,z.anim);
+    const dir=st.ZombieDir(z.folder,z.anim);
+    const count=st.FrameCount(key,dir,z.anim);
+    const frame=z.frame % count;
+    const fw=st.FrameWidth(key,dir,z.anim,frame);
+    const fh=st.FrameHeight(key,dir,z.anim,frame);
     var sx=d.ZombieCropX(z.anim);
     var sw=d.ZombieCropW(z.anim);
     if (sw==0) { sw=fw; }
     if (sx+sw>fw) { sw=fw-sx; }
-    let dx=z.x;
-    let dy=z.y-fh;
+    const dx=z.x;
+    const dy=z.y-fh;
     if (z.hypno) {
         st.DrawFrameFlip(c,key,dir,z.anim,frame,sx,0,sw,fh,dx,dy,sw,fh,255);
     } else {
@@ -234,8 +234,8 @@ fn DrawZombie(s: play.Session,z: w.Zombie) {
 }
 
 fn DrawBullet(s: play.Session,b: w.Bullet) {
-    let st=s.store;
-    let c=s.canvas;
+    const st=s.store;
+    const c=s.canvas;
     var anim="PeaNormal";
     var sx: int64=28;
     var sw: int64=28;
@@ -252,13 +252,13 @@ fn DrawBullet(s: play.Session,b: w.Bullet) {
         sw=0;
         sh=0;
     }
-    let dir=st.BulletDir(anim);
-    let key=st.BulletKey(anim);
-    let count=st.FrameCount(key,dir,anim);
+    const dir=st.BulletDir(anim);
+    const key=st.BulletKey(anim);
+    const count=st.FrameCount(key,dir,anim);
     var frame=(s.state.tick/3) % count;
     if (b.explosion>0) { frame=(6-b.explosion) % count; }
-    let fw=st.FrameWidth(key,dir,anim,frame);
-    let fh=st.FrameHeight(key,dir,anim,frame);
+    const fw=st.FrameWidth(key,dir,anim,frame);
+    const fh=st.FrameHeight(key,dir,anim,frame);
     var width=sw;
     if (width==0) { width=fw; }
     var height=sh;
@@ -267,11 +267,11 @@ fn DrawBullet(s: play.Session,b: w.Bullet) {
 }
 
 fn DrawSun(s: play.Session,u: w.Sun) {
-    let st=s.store;
-    let dir=st.PlantDir("Sun","");
-    let key=st.PlantKey("Sun","","Sun");
-    let frame=(s.state.tick/4) % st.FrameCount(key,dir,"Sun");
-    let side=if_small(u.value);
+    const st=s.store;
+    const dir=st.PlantDir("Sun","");
+    const key=st.PlantKey("Sun","","Sun");
+    const frame=(s.state.tick/4) % st.FrameCount(key,dir,"Sun");
+    const side=if_small(u.value);
     st.DrawFrame(s.canvas,key,dir,"Sun",frame,0,0,0,0,u.x-side/2,u.y-side,side,side,255);
 }
 
@@ -281,13 +281,13 @@ fn if_small(value: int64) -> int64 {
 }
 
 fn DrawPlay(s: play.Session) {
-    let c=s.canvas;
-    let st=s.store;
-    let s0=s.state;
+    const c=s.canvas;
+    const st=s.store;
+    const s0=s.state;
     st.DrawOpaqueCrop(c,st.BackgroundPath(d.BackgroundName(s0.bg)),220,0,0,0,800,600);
     var r: int64 = 0;
     while (r < s0.cars.Len()) {
-        let car=s0.cars.Get(r as int32);
+        const car=s0.cars.Get(r as int32);
         if (!car.dead) { st.Draw(c,st.ScreenPath("Car"),car.x,car.y-57,71,57,255); }
         r += 1;
     }
@@ -296,9 +296,9 @@ fn DrawPlay(s: play.Session) {
     while (layer < 2) {
         var i: int32 = 0;
         while (i < s0.plants.Len()) {
-            let p=s0.plants.Get(i);
+            const p=s0.plants.Get(i);
             if (!p.alive) { i += 1; continue; }
-            let ground=(p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT || p.kind==d.GRAVE ||
+            const ground=(p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT || p.kind==d.GRAVE ||
                 p.kind==d.LILYPAD || p.kind==d.PUMPKINHEAD);
             if ((layer==0 && ground) || (layer==1 && !ground)) { DrawPlant(s,p); }
             i += 1;
@@ -307,19 +307,19 @@ fn DrawPlay(s: play.Session) {
     }
     var i: int32 = 0;
     while (i < s0.zombies.Len()) {
-        let z=s0.zombies.Get(i);
+        const z=s0.zombies.Get(i);
         if (z.alive) { DrawZombie(s,z); }
         i += 1;
     }
     i = 0;
     while (i < s0.bullets.Len()) {
-        let b=s0.bullets.Get(i);
+        const b=s0.bullets.Get(i);
         if (b.alive) { DrawBullet(s,b); }
         i += 1;
     }
     i = 0;
     while (i < s0.suns.Len()) {
-        let u=s0.suns.Get(i);
+        const u=s0.suns.Get(i);
         if (u.alive) { DrawSun(s,u); }
         i += 1;
     }
@@ -327,13 +327,13 @@ fn DrawPlay(s: play.Session) {
     SunCounter(s,s0.sun);
     i = 0;
     while (i < s0.selected.Len()) {
-        let kind=s0.selected.Get(i);
+        const kind=s0.selected.Get(i);
         var alpha: int64=255;
         if (s0.cooldowns.Get(i)>0 || s0.sun<d.PlantCost(kind) || s.dragCard==i) { alpha=140; }
         Card(s,kind,77+(i as int64)*51,8,alpha,d.PlantCost(kind));
         if (s0.cooldowns.Get(i)>0) {
-            let cd=s0.cooldowns.Get(i);
-            let total=d.PlantCooldown(kind);
+            const cd=s0.cooldowns.Get(i);
+            const total=d.PlantCooldown(kind);
             c.Fill(77+(i as int64)*51,8,50,70*cd/total,0x101010,120);
         }
         i += 1;
@@ -346,13 +346,13 @@ fn DrawPlay(s: play.Session) {
         c.TextCenter(750,6,loc.Text(s.lang,"menu"),16,0x6CFF45);
     }
     if (s.dragCard>=0) {
-        let kind=s0.selected.Get(s.dragCard as int32);
-        let name=d.PlantName(kind);
-        let prefix=name;
-        let dir=if_nested_dir(kind,name,prefix);
-        let key=st.PlantKey(name,prefix,prefix);
-        let fw=st.FrameWidth(key,dir,prefix,0);
-        let fh=st.FrameHeight(key,dir,prefix,0);
+        const kind=s0.selected.Get(s.dragCard as int32);
+        const name=d.PlantName(kind);
+        const prefix=name;
+        const dir=if_nested_dir(kind,name,prefix);
+        const key=st.PlantKey(name,prefix,prefix);
+        const fw=st.FrameWidth(key,dir,prefix,0);
+        const fh=st.FrameHeight(key,dir,prefix,0);
         st.DrawFrame(c,key,dir,prefix,0,0,0,0,0,s.hoverX-fw/2,s.hoverY-fh/2,fw,fh,128);
     }
     if (s.dragShovel) {
@@ -360,13 +360,13 @@ fn DrawPlay(s: play.Session) {
     }
     // Level progress bar.
     st.Draw(c,st.ScreenPath("LevelProgressBar"),600,574,158,26,255);
-    let totalWaves=d.LevelFlags(s0.level)*10;
-    let progress=(150*s0.waveNum)/totalWaves;
-    let headX=745-progress;
+    const totalWaves=d.LevelFlags(s0.level)*10;
+    const progress=(150*s0.waveNum)/totalWaves;
+    const headX=745-progress;
     c.Fill(headX+3,580,progress+5,9,0x37C800,255);
     var fl: int64 = 0;
     while (fl < d.LevelFlags(s0.level)) {
-        let fx=605+(150*fl)/d.LevelFlags(s0.level);
+        const fx=605+(150*fl)/d.LevelFlags(s0.level);
         var fy: int64=571;
         if (fx-7 >= headX) { fy=559; }
         st.Draw(c,st.ScreenPath("LevelProgressFlag"),fx,fy,20,18,255);
@@ -384,8 +384,8 @@ fn DrawPlay(s: play.Session) {
 }
 
 fn EndScreen(s: play.Session) {
-    let c=s.canvas;
-    let st=s.store;
+    const c=s.canvas;
+    const st=s.store;
     if (s.scene==play.SCENE_VICTORY) {
         st.Draw(c,st.ScreenPath("GameVictory"),12,26,776,547,255);
         if (s.lang != "zh-Hans") {
@@ -423,8 +423,8 @@ pub fn Draw(s: play.Session) {
 }
 
 fn DrawMenu(s: play.Session) {
-    let c=s.canvas;
-    let st=s.store;
+    const c=s.canvas;
+    const st=s.store;
     st.DrawOpaqueCrop(c,st.ScreenPath("MainMenu"),80,0,0,0,800,600);
     var adv="Adventure";
     if (s.menuAnim>0 && (s.menuTimer/3)%2==1) { adv="AdventureHover"; }
@@ -455,8 +455,8 @@ fn DrawMenu(s: play.Session) {
 }
 
 fn DrawHelp(s: play.Session) {
-    let c=s.canvas;
-    let st=s.store;
+    const c=s.canvas;
+    const st=s.store;
     c.Clear(0x000000);
     st.Draw(c,st.ScreenPath("HelpScreen"),93,20,613,399,255);
     c.Fill(20,425,760,70,0x202820,240);

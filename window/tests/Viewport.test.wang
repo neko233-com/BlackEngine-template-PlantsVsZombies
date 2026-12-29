@@ -4,7 +4,7 @@ import "../src/Viewport.wang" as viewport;
 
 @Test
 fn FitKeepsAspect() {
-    let f=viewport.New();
+    const f=viewport.New();
     f.Resize(800,600);
     Assert(f.left==0 && f.top==0 && f.w==800 && f.h==600);
     Assert(f.X(400)==400 && f.Y(300)==300);
@@ -22,7 +22,7 @@ fn FitKeepsAspect() {
 
 @Test
 fn ClockAggregatesTicks() {
-    let c=viewport.NewClock(0);
+    const c=viewport.NewClock(0);
     Assert(c.Advance(20000)==1);
     Assert(c.Advance(40000)==1);
     Assert(c.Advance(100000)==3);

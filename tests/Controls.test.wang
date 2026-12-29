@@ -7,8 +7,8 @@ import "../src/World.wang" as w;
 fn SelectTen(s: play.Session) {
     var k: int64=0;
     while (k<10) {
-        let row=k/8;
-        let col=k%8;
+        const row=k/8;
+        const col=k%8;
         s.Pointer(22+col*53+10,122+row*69+45,true,false);
         k += 1;
     }
@@ -17,7 +17,7 @@ fn SelectTen(s: play.Session) {
 
 @Test
 fn MenuToChooseAndHelp() {
-    let s=play.New("zh-CN");
+    const s=play.New("zh-CN");
     Assert(s.scene==play.SCENE_MENU);
     s.Pointer(653,520,true,false);
     Assert(s.scene==play.SCENE_HELP);
@@ -35,7 +35,7 @@ fn MenuToChooseAndHelp() {
 
 @Test
 fn ChooseCardsAndStart() {
-    let s=play.New("en");
+    const s=play.New("en");
     s.Pointer(400,100,true,false);
     var i: int64=0;
     while (i<165) { s.Tick(); i += 1; }
@@ -48,7 +48,7 @@ fn ChooseCardsAndStart() {
 
 @Test
 fn PlayPointerAndPause() {
-    let s=play.New("en");
+    const s=play.New("en");
     s.StartChoose(1);
     SelectTen(s);
     s.StartPlay();
@@ -70,7 +70,7 @@ fn PlayPointerAndPause() {
     Assert(s.state.plants.Get(2).kind==d.CHERRYBOMB);
     s.Pointer(720,15,true,false);
     Assert(s.pauseOpen);
-    let hash=s.state.Hash();
+    const hash=s.state.Hash();
     s.Tick();
     Assert(s.state.Hash()==hash);
     s.Pointer(300,470,true,false);
@@ -81,7 +81,7 @@ fn PlayPointerAndPause() {
 
 @Test
 fn GameOverFreeze() {
-    let s=play.New("en");
+    const s=play.New("en");
     s.StartChoose(1);
     SelectTen(s);
     s.StartPlay();

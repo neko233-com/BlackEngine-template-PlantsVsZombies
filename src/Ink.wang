@@ -4,10 +4,10 @@ import "Letters.wang" as typeface;
 
 // The upstream pypvz target is 800x600. Keep an exact 1:1 framebuffer so
 // window client coordinates and art pixels map directly to mouse input.
-pub let Width: int64 = 800;
-pub let Height: int64 = 600;
-pub let LogicalWidth: int64 = 800;
-pub let LogicalHeight: int64 = 600;
+pub const Width: int64 = 800;
+pub const Height: int64 = 600;
+pub const LogicalWidth: int64 = 800;
+pub const LogicalHeight: int64 = 600;
 
 pub class Picture {
     w: int64;
@@ -16,9 +16,9 @@ pub class Picture {
 }
 
 pub fn Mix(a: int64,b: int64,n: int64,d: int64) -> int64 {
-    let r = (a/65536*(d-n)+b/65536*n)/d;
-    let g = (a/256%256*(d-n)+b/256%256*n)/d;
-    let blue = (a%256*(d-n)+b%256*n)/d;
+    const r = (a/65536*(d-n)+b/65536*n)/d;
+    const g = (a/256%256*(d-n)+b/256%256*n)/d;
+    const blue = (a%256*(d-n)+b%256*n)/d;
     return r*65536+g*256+blue;
 }
 
@@ -28,7 +28,7 @@ pub class Canvas {
     font: typeface.Font;
 
     fn BlendAt(i: int32,r: int32,g: int32,b: int32,a: int32) {
-        let keep = 255-a;
+        const keep = 255-a;
         self.frame[i] = (r*a+(self.frame[i] as int32)*keep+127)/255;
         self.frame[i+1] = (g*a+(self.frame[i+1] as int32)*keep+127)/255;
         self.frame[i+2] = (b*a+(self.frame[i+2] as int32)*keep+127)/255;
@@ -36,9 +36,9 @@ pub class Canvas {
     }
 
     pub fn Clear(c: int64) {
-        let r=(c/65536) as int32;
-        let g=(c/256%256) as int32;
-        let b=(c%256) as int32;
+        const r=(c/65536) as int32;
+        const g=(c/256%256) as int32;
+        const b=(c%256) as int32;
         var i: int32=0;
         while (i<self.frame.Len()) {
             self.frame[i]=r;
@@ -60,13 +60,13 @@ pub class Canvas {
         var right=x+w;
         if (right>LogicalWidth) { right=LogicalWidth; }
         if (left>=right) { return; }
-        let r=(c/65536) as int32;
-        let g=(c/256%256) as int32;
-        let b=(c%256) as int32;
+        const r=(c/65536) as int32;
+        const g=(c/256%256) as int32;
+        const b=(c%256) as int32;
         var row=top;
         while (row<bottom) {
             var i=((row*LogicalWidth+left)*4) as int32;
-            let last=((row*LogicalWidth+right)*4) as int32;
+            const last=((row*LogicalWidth+right)*4) as int32;
             if (a>=255) {
                 while (i<last) {
                     self.frame[i]=r;
@@ -93,8 +93,8 @@ pub class Canvas {
         if (dx<0 || dy<0 || dx+w>LogicalWidth || dy+h>LogicalHeight) { return; }
         var row: int64=0;
         while (row<h) {
-            let dst=((dy+row)*LogicalWidth+dx)*4;
-            let src=((sy+row)*pic.w+sx)*4;
+            const dst=((dy+row)*LogicalWidth+dx)*4;
+            const src=((sy+row)*pic.w+sx)*4;
             Assert(binary.copy(self.frame,dst as int32,pic.rgba,src as int32,(w*4) as int32));
             row+=1;
         }
@@ -112,8 +112,8 @@ pub class Canvas {
         var y1=dy+dh;
         if (y1>LogicalHeight) { y1=LogicalHeight; }
         if (x0>=x1 || y0>=y1) { return; }
-        let src=pic.rgba;
-        let same=(sw==dw && sh==dh);
+        const src=pic.rgba;
+        const same=(sw==dw && sh==dh);
         var py=y0;
         while (py<y1) {
             var srow=sy+((py-dy)*sh)/dh;
@@ -122,12 +122,12 @@ pub class Canvas {
                 var px=x0;
                 var col=sx+((px-dx)*sw)/dw;
                 if (same) { col=sx+px-dx; }
-                let rowStart=srow*pic.w;
+                const rowStart=srow*pic.w;
                 var dst=((py*LogicalWidth+px)*4) as int32;
                 while (px<x1) {
                     if (col>=0 && col<pic.w) {
-                        let j=((rowStart+col)*4) as int32;
-                        let sa=src[j+3] as int32;
+                        const j=((rowStart+col)*4) as int32;
+                        const sa=src[j+3] as int32;
                         if (sa>0) {
                             var a=sa;
                             if (alpha<255) { a=(sa*(alpha as int32))/255; }
@@ -162,20 +162,20 @@ pub class Canvas {
         var y1=dy+dh;
         if (y1>LogicalHeight) { y1=LogicalHeight; }
         if (x0>=x1 || y0>=y1) { return; }
-        let src=pic.rgba;
+        const src=pic.rgba;
         var py=y0;
         while (py<y1) {
-            let srow=sy+((py-dy)*sh)/dh;
+            const srow=sy+((py-dy)*sh)/dh;
             if (srow>=0 && srow<pic.h) {
                 var px=x0;
                 while (px<x1) {
-                    let scol=sx+sw-1-((px-dx)*sw)/dw;
+                    const scol=sx+sw-1-((px-dx)*sw)/dw;
                     if (scol>=0 && scol<pic.w) {
-                        let j=((srow*pic.w+scol)*4) as int32;
-                        let sa=src[j+3] as int32;
+                        const j=((srow*pic.w+scol)*4) as int32;
+                        const sa=src[j+3] as int32;
                         if (sa>0) {
-                            let i=((py*LogicalWidth+px)*4) as int32;
-                            let a=((sa*alpha)/255) as int32;
+                            const i=((py*LogicalWidth+px)*4) as int32;
+                            const a=((sa*alpha)/255) as int32;
                             if (a>=255) {
                                 self.frame[i]=src[j];
                                 self.frame[i+1]=src[j+1];
@@ -206,27 +206,27 @@ pub class Canvas {
     }
 
     fn DrawGlyph(base: int32,left: int64,top: int64,em: int64,r: int32,g: int32,b: int32) {
-        let mask=self.font.mask;
-        let side=72*em/56;
+        const mask=self.font.mask;
+        const side=72*em/56;
         var y: int64=0;
         while (y<side) {
-            let sy=((y*56+14)/em) as int32;
-            let sy2=((y*56+42)/em) as int32;
-            let row1=base+1+sy*72;
-            let row2=base+1+sy2*72;
-            let step=(56*256)/em;
+            const sy=((y*56+14)/em) as int32;
+            const sy2=((y*56+42)/em) as int32;
+            const row1=base+1+sy*72;
+            const row2=base+1+sy2*72;
+            const step=(56*256)/em;
             var ax=(14*256)/em;
             var ax2=(42*256)/em;
             var x: int64=0;
             while (x<side) {
-                let sx=(ax/256) as int32;
-                let sx2=(ax2/256) as int32;
-                let a=(mask[row1+sx] as int32)+(mask[row1+sx2] as int32)+
+                const sx=(ax/256) as int32;
+                const sx2=(ax2/256) as int32;
+                const a=(mask[row1+sx] as int32)+(mask[row1+sx2] as int32)+
                     (mask[row2+sx] as int32)+(mask[row2+sx2] as int32);
-                let px=left+x;
-                let py=top+y;
+                const px=left+x;
+                const py=top+y;
                 if (a>0 && px>=0 && px<LogicalWidth && py>=0 && py<LogicalHeight) {
-                    let dst=((py*LogicalWidth+px)*4) as int32;
+                    const dst=((py*LogicalWidth+px)*4) as int32;
                     self.BlendAt(dst,r,g,b,a/4);
                     if (px+1<LogicalWidth) { self.BlendAt(dst+4,r,g,b,a/5); }
                 }
@@ -239,17 +239,17 @@ pub class Canvas {
     }
 
     pub fn Text(x: int64,y: int64,s: string,em: int64,c: int64) {
-        let chars=s.Split("");
-        let font=self.font;
+        const chars=s.Split("");
+        const font=self.font;
         var pen=x;
-        let r=(c/65536) as int32;
-        let g=(c/256%256) as int32;
-        let b=(c%256) as int32;
+        const r=(c/65536) as int32;
+        const g=(c/256%256) as int32;
+        const b=(c%256) as int32;
         var i: int32=0;
         while (i<chars.Len()) {
-            let id=font.Index(chars.Get(i));
-            let left=pen-7*em/56;
-            let top=y;
+            const id=font.Index(chars.Get(i));
+            const left=pen-7*em/56;
+            const top=y;
             self.DrawGlyph(id*5185,left,top,em,r,g,b);
             pen+=font.Advance(id,em);
             i+=1;
@@ -276,9 +276,9 @@ pub class Canvas {
 }
 
 pub fn New() -> Canvas {
-    let font=typeface.Load();
-    let frame=Bytes.New((Width*Height*4) as int32);
-    let rgba=Bytes.New((Width*Height*4) as int32);
+    const font=typeface.Load();
+    const frame=Bytes.New((Width*Height*4) as int32);
+    const rgba=Bytes.New((Width*Height*4) as int32);
     return new Canvas {rgba:rgba,frame:frame,font:font};
 }
 
