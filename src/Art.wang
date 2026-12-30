@@ -4,17 +4,21 @@ import "Ink.wang" as Ink;
 @Version("1")
 
 pub class Sheet {
-    frames: List<int64>; // indices into Store.pics
+    readonly dir: string;
+    readonly prefix: string;
+    readonly frames: List<string>; // exact owned frame paths; pixels loaded only on demand
 }
 
 // Explicit cache passed to controllers and renderers. Wang AOT does not keep
 // lazy mutable globals, so every asset lookup receives this Store. Drawing is
 // done through Store methods so no borrowed picture ever escapes the cache.
+pub class FrameCountReceipt { readonly Ok: bool; readonly Error: string; readonly Count: int64; }
+
 pub class Store {
-    pics: List<Ink.Picture>;
-    picKeys: Map<string,int32>;
-    sheets: List<Sheet>;
-    sheetKeys: Map<string,int32>;
+    private pics: List<Ink.Picture>;
+    private picKeys: Map<string,int32>;
+    private sheets: List<Sheet>;
+    private sheetKeys: Map<string,int32>;
 
     fn Index(path: string) -> int32 {
         if (self.picKeys.Has(path)) { return self.picKeys.Get(path); }
@@ -26,23 +30,54 @@ pub class Store {
         return id;
     }
 
-    fn SheetIndex(key: string,dir: string,prefix: string) -> int32 {
-        if (self.sheetKeys.Has(key)) { return self.sheetKeys.Get(key); }
-        const frames: List<int64> = List.New();
+    // A sheet index is metadata only. Keep exact path identity and the
+    // previous bounded contiguous filename convention; decode only when
+    // a requested frame needs pixels or dimensions.
+    fn FindSheet(key: string,dir: string,prefix: string) -> int32 {
+        if (key.Len()==0 || dir.Len()==0 || prefix.Len()==0) { return -1; }
+        if (self.sheetKeys.Has(key)) {
+            const id=self.sheetKeys.Get(key);
+            const existing=self.sheets.Get(id);
+            if(existing.dir!=dir || existing.prefix!=prefix){return -2;}
+            return id;
+        }
+        const frames: List<string> = List.New();
         var i: int64=0;
         while (true) {
             const path=dir+"/"+prefix+"_{i}.png";
             if (!FileSystem.exists(path)) { break; }
-            frames.Push(self.Index(path) as int64);
+            if(i>=256){return -3;}
+            frames.Push(path);
             i+=1;
-            if (i>256) { Panic("Too many frames: "+dir+"/"+prefix); }
         }
-        if (frames.Len()==0) { Panic("No frames: "+dir+"/"+prefix); }
-        self.sheets.Push(new Sheet {frames:frames});
+        if (frames.Len()==0) { return -1; }
+        self.sheets.Push(new Sheet {dir:dir,prefix:prefix,frames:frames});
         const id=(self.sheets.Len()-1) as int32;
         self.sheetKeys.Set(key,id);
         return id;
     }
+    fn SheetError(id:int32)->string {
+        if(id== -2){return "SheetKeyMismatch";}
+        if(id== -3){return "TooManyFrames";}
+        return "NoFrames";
+    }
+    fn SheetIndex(key: string,dir: string,prefix: string) -> int32 {
+        const id=self.FindSheet(key,dir,prefix);
+        if(id<0){Panic(self.SheetError(id)+": "+dir+"/"+prefix);}
+        return id;
+    }
+    fn FramePath(key:string,dir:string,prefix:string,frame:int64)->string {
+        if(frame<0){Panic("NegativeFrame");}
+        const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
+        const idx=frame%(sheet.frames.Len() as int64);
+        return sheet.frames.Get(idx as int32);
+    }
+    pub fn TryFrameCount(key:string,dir:string,prefix:string)->FrameCountReceipt {
+        const id=self.FindSheet(key,dir,prefix);
+        if(id<0){return new FrameCountReceipt{Ok:false,Error:self.SheetError(id),Count:0};}
+        return new FrameCountReceipt{Ok:true,Error:"",Count:self.sheets.Get(id).frames.Len() as int64};
+    }
+    pub fn DecodedCount()->int64 { return self.pics.Len() as int64; }
 
     pub fn ScreenPath(name: string) -> string { return "assets/art/Screen/"+name+".png"; }
     pub fn BackgroundPath(name: string) -> string { return "assets/art/Backgrounds/"+name+".png"; }
@@ -80,25 +115,22 @@ pub class Store {
     }
 
     pub fn FrameWidth(key: string,dir: string,prefix: string,frame: int64) -> int64 {
-        const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
-        const frames=sheet.frames;
-        const idx=frame%(frames.Len() as int64);
-        return self.pics.Get(frames.Get(idx as int32) as int32).w;
+        const path=self.FramePath(key,dir,prefix,frame);
+        const slot=self.Index(path);
+        return self.pics.Get(slot).w;
     }
 
     pub fn FrameHeight(key: string,dir: string,prefix: string,frame: int64) -> int64 {
-        const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
-        const frames=sheet.frames;
-        const idx=frame%(frames.Len() as int64);
-        return self.pics.Get(frames.Get(idx as int32) as int32).h;
+        const path=self.FramePath(key,dir,prefix,frame);
+        const slot=self.Index(path);
+        return self.pics.Get(slot).h;
     }
 
     pub fn DrawFrame(c: Ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
                      sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
-        const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
-        const frames=sheet.frames;
-        const idx=frame%(frames.Len() as int64);
-        const pic=self.pics.Get(frames.Get(idx as int32) as int32);
+        const path=self.FramePath(key,dir,prefix,frame);
+        const slot=self.Index(path);
+        const pic=self.pics.Get(slot);
         var width=sw;
         if (width==0) { width=pic.w; }
         var height=sh;
@@ -113,10 +145,9 @@ pub class Store {
 
     pub fn DrawFrameFlip(c: Ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
                          sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
-        const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
-        const frames=sheet.frames;
-        const idx=frame%(frames.Len() as int64);
-        const pic=self.pics.Get(frames.Get(idx as int32) as int32);
+        const path=self.FramePath(key,dir,prefix,frame);
+        const slot=self.Index(path);
+        const pic=self.pics.Get(slot);
         var width=sw;
         if (width==0) { width=pic.w; }
         var height=sh;

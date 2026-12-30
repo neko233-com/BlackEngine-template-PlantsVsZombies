@@ -81,3 +81,22 @@ fn CanvasPresentsNativeResolution() {
     const last=(800*600*4-4) as int32;
     Assert(c.rgba[last]==0x12 && c.rgba[last+3]==255);
 }
+
+@Test
+fn LazySheetDecodeAndCheckedIdentity() {
+    const s=Art.New();
+    const dir="assets/art/Plants/Peashooter";
+    const key=s.PlantKey("Peashooter","Peashooter","Peashooter");
+    const count=s.TryFrameCount(key,dir,"Peashooter");
+    Assert(count.Ok && count.Count>0 && s.DecodedCount()==0);
+    AssertEq(s.FrameCount(key,dir,"Peashooter"),count.Count);
+    const bad=s.TryFrameCount(key,"assets/art/Plants/DoesNotExist","Peashooter");
+    Assert(!bad.Ok && bad.Error=="SheetKeyMismatch" && s.DecodedCount()==0);
+    const missing=s.TryFrameCount("missing-sheet","assets/art/Plants/DoesNotExist","Missing");
+    Assert(!missing.Ok && missing.Error=="NoFrames" && s.DecodedCount()==0);
+    Assert(s.FrameWidth(key,dir,"Peashooter",0)>0 && s.DecodedCount()==1);
+    Assert(s.FrameHeight(key,dir,"Peashooter",0)>0 && s.DecodedCount()==1);
+    if(count.Count>1){
+        Assert(s.FrameWidth(key,dir,"Peashooter",1)>0 && s.DecodedCount()==2);
+    }
+}
