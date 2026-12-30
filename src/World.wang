@@ -1,4 +1,4 @@
-import "Data.wang" as d;
+import "Data.wang" as D;
 @Version("1")
 
 // One tick is 20 ms (50 Hz, matching pypvz at game rate 1). Every entity
@@ -51,9 +51,9 @@ pub class Plant {
     boomed: bool;
     target: int64;
     fn Edible() -> bool {
-    if (self.kind==d.GRAVE || self.kind==d.HOLE || self.kind==d.ICEFROZENPLOT || self.kind==d.SPIKEWEED) { return false; }
-    if (self.state==BOOM || (self.state==CHARGE && (self.kind==d.CHERRYBOMB || self.kind==d.JALAPENO ||
-        self.kind==d.ICESHROOM || self.kind==d.DOOMSHROOM || self.kind==d.POTATOMINE))) { return false; }
+    if (self.kind==D.GRAVE || self.kind==D.HOLE || self.kind==D.ICEFROZENPLOT || self.kind==D.SPIKEWEED) { return false; }
+    if (self.state==BOOM || (self.state==CHARGE && (self.kind==D.CHERRYBOMB || self.kind==D.JALAPENO ||
+        self.kind==D.ICESHROOM || self.kind==D.DOOMSHROOM || self.kind==D.POTATOMINE))) { return false; }
     return true;
 }
 
@@ -90,7 +90,7 @@ pub class Zombie {
     boom: bool;
     prey: int64;
     fn ZombieWidth() -> int64 {
-    const w = d.ZombieCropW(self.anim);
+    const w = D.ZombieCropW(self.anim);
     if (w > 0) { return w; }
     return 100;
 }
@@ -117,77 +117,77 @@ pub class Zombie {
 }
 
     fn SetWalkAnim() {
-    var folder = d.ZombieFolder(self.kind);
+    var folder = D.ZombieFolder(self.kind);
     var anim = "Zombie";
     if (self.lostHead) { anim = "ZombieLostHead"; }
     var interval: int64 = 8;
-    if (self.kind==d.Z_POLE && self.jumped) { anim = "PoleVaultingZombieWalkAfterJump"; }
-    else if (self.kind==d.Z_ZOMBONI) {
+    if (self.kind==D.Z_POLE && self.jumped) { anim = "PoleVaultingZombieWalkAfterJump"; }
+    else if (self.kind==D.Z_ZOMBONI) {
         if (self.hp <= 496) { anim = "ZomboniDamaged2"; }
         else if (self.hp <= 922) { anim = "ZomboniDamaged1"; }
         else { anim = "Zomboni"; }
-    } else if (self.kind==d.Z_NEWSPAPER && self.paperRip) { anim = "NewspaperZombieNoPaper"; }
-    else if (self.kind==d.Z_FOOTBALL && self.helmet<=0) { anim = "FootballZombieLostHelmet"; }
-    else if (self.kind==d.Z_CONE && self.helmet<=0) { anim = "Zombie"; folder = "NormalZombie"; }
-    else if (self.kind==d.Z_BUCKET && self.helmet<=0) { anim = "Zombie"; folder = "NormalZombie"; }
-    else if (self.kind==d.Z_SCREENDOOR && self.helmet2<=0) { anim = "Zombie"; folder = "NormalZombie"; }
-    else if (self.kind==d.Z_DUCKY || self.kind==d.Z_CONE_DUCKY || self.kind==d.Z_BUCKET_DUCKY) {
+    } else if (self.kind==D.Z_NEWSPAPER && self.paperRip) { anim = "NewspaperZombieNoPaper"; }
+    else if (self.kind==D.Z_FOOTBALL && self.helmet<=0) { anim = "FootballZombieLostHelmet"; }
+    else if (self.kind==D.Z_CONE && self.helmet<=0) { anim = "Zombie"; folder = "NormalZombie"; }
+    else if (self.kind==D.Z_BUCKET && self.helmet<=0) { anim = "Zombie"; folder = "NormalZombie"; }
+    else if (self.kind==D.Z_SCREENDOOR && self.helmet2<=0) { anim = "Zombie"; folder = "NormalZombie"; }
+    else if (self.kind==D.Z_DUCKY || self.kind==D.Z_CONE_DUCKY || self.kind==D.Z_BUCKET_DUCKY) {
         if (self.swimming) { anim = folder+"Swim"; }
-    } else if (self.kind==d.Z_SNORKEL) {
+    } else if (self.kind==D.Z_SNORKEL) {
         if (self.swimming) { anim = "SnorkelZombieDive"; }
         else { anim = "SnorkelZombie"; }
         interval = 4;
     }
-    if (self.kind==d.Z_CONE && self.helmet<=0) { folder = "NormalZombie"; }
-    if (self.kind==d.Z_BUCKET && self.helmet<=0) { folder = "NormalZombie"; }
-    if (self.kind==d.Z_SCREENDOOR && self.helmet2<=0) { folder = "NormalZombie"; }
-    if (self.kind==d.Z_NEWSPAPER && !self.paperRip && self.lostHead) { anim = "NewspaperZombieLostHead"; }
-    if (self.kind==d.Z_FOOTBALL && self.lostHead && self.helmet<=0) { anim = "FootballZombieLostHead"; }
-    if (self.kind==d.Z_POLE && self.lostHead) { anim = "PoleVaultingZombieLostHead"; }
-    if (self.kind==d.Z_FLAG && self.lostHead) { anim = "FlagZombieLostHead"; }
-    if (self.kind==d.Z_DUCKY && self.lostHead) { anim = "DuckyTubeZombieLostHead"; }
-    if (self.kind==d.Z_SNORKEL && self.lostHead) { anim = "SnorkelZombieLostHead"; }
-    if (self.kind==d.Z_NEWSPAPER && self.paperRip && self.lostHead) { anim = "NewspaperZombieLostHead"; }
+    if (self.kind==D.Z_CONE && self.helmet<=0) { folder = "NormalZombie"; }
+    if (self.kind==D.Z_BUCKET && self.helmet<=0) { folder = "NormalZombie"; }
+    if (self.kind==D.Z_SCREENDOOR && self.helmet2<=0) { folder = "NormalZombie"; }
+    if (self.kind==D.Z_NEWSPAPER && !self.paperRip && self.lostHead) { anim = "NewspaperZombieLostHead"; }
+    if (self.kind==D.Z_FOOTBALL && self.lostHead && self.helmet<=0) { anim = "FootballZombieLostHead"; }
+    if (self.kind==D.Z_POLE && self.lostHead) { anim = "PoleVaultingZombieLostHead"; }
+    if (self.kind==D.Z_FLAG && self.lostHead) { anim = "FlagZombieLostHead"; }
+    if (self.kind==D.Z_DUCKY && self.lostHead) { anim = "DuckyTubeZombieLostHead"; }
+    if (self.kind==D.Z_SNORKEL && self.lostHead) { anim = "SnorkelZombieLostHead"; }
+    if (self.kind==D.Z_NEWSPAPER && self.paperRip && self.lostHead) { anim = "NewspaperZombieLostHead"; }
     if (self.speed >= 1800 && interval > 5) { interval = 5; }
     self.SetZombieAnim(folder,anim,interval);
 }
 
     fn SetAttackAnim() {
-    const folder = d.ZombieFolder(self.kind);
+    const folder = D.ZombieFolder(self.kind);
     var anim = "ZombieAttack";
-    if (self.kind==d.Z_POLE && self.jumped) { anim = "PoleVaultingZombieAttack"; }
-    else if (self.kind==d.Z_NEWSPAPER && !self.paperRip) { anim = "NewspaperZombieAttack"; }
-    else if (self.kind==d.Z_FOOTBALL && self.helmet<=0) { anim = "FootballZombieLostHelmetAttack"; }
-    else if (self.kind==d.Z_CONE && self.helmet<=0) { anim = "ZombieAttack"; }
-    else if (self.kind==d.Z_BUCKET && self.helmet<=0) { anim = "ZombieAttack"; }
-    else if (self.kind==d.Z_SCREENDOOR && self.helmet2<=0) { anim = "ZombieAttack"; }
-    else if (self.kind==d.Z_DUCKY) { anim = "DuckyTubeZombieAttack"; }
-    else if (self.kind==d.Z_CONE_DUCKY && self.helmet>0) { anim = "ConeheadDuckyTubeZombieAttack"; }
-    else if (self.kind==d.Z_BUCKET_DUCKY && self.helmet>0) { anim = "BucketheadDuckyTubeZombieAttack"; }
-    else if (self.kind==d.Z_SNORKEL) { anim = "SnorkelZombieAttack"; }
-    else if (self.kind==d.Z_FLAG) { anim = "FlagZombieAttack"; }
-    else if (self.kind==d.Z_POLE) { anim = "PoleVaultingZombieAttack"; }
-    else if (self.kind==d.Z_CONE) { anim = "ConeheadZombieAttack"; }
-    else if (self.kind==d.Z_BUCKET) { anim = "BucketheadZombieAttack"; }
-    else if (self.kind==d.Z_SCREENDOOR) { anim = "ScreenDoorZombieAttack"; }
-    else if (self.kind==d.Z_FOOTBALL) { anim = "FootballZombieAttack"; }
-    else if (self.kind==d.Z_NEWSPAPER) { anim = "NewspaperZombieNoPaperAttack"; }
-    else if (self.kind==d.Z_CONE_DUCKY) { anim = "DuckyTubeZombieAttack"; }
-    else if (self.kind==d.Z_BUCKET_DUCKY) { anim = "DuckyTubeZombieAttack"; }
+    if (self.kind==D.Z_POLE && self.jumped) { anim = "PoleVaultingZombieAttack"; }
+    else if (self.kind==D.Z_NEWSPAPER && !self.paperRip) { anim = "NewspaperZombieAttack"; }
+    else if (self.kind==D.Z_FOOTBALL && self.helmet<=0) { anim = "FootballZombieLostHelmetAttack"; }
+    else if (self.kind==D.Z_CONE && self.helmet<=0) { anim = "ZombieAttack"; }
+    else if (self.kind==D.Z_BUCKET && self.helmet<=0) { anim = "ZombieAttack"; }
+    else if (self.kind==D.Z_SCREENDOOR && self.helmet2<=0) { anim = "ZombieAttack"; }
+    else if (self.kind==D.Z_DUCKY) { anim = "DuckyTubeZombieAttack"; }
+    else if (self.kind==D.Z_CONE_DUCKY && self.helmet>0) { anim = "ConeheadDuckyTubeZombieAttack"; }
+    else if (self.kind==D.Z_BUCKET_DUCKY && self.helmet>0) { anim = "BucketheadDuckyTubeZombieAttack"; }
+    else if (self.kind==D.Z_SNORKEL) { anim = "SnorkelZombieAttack"; }
+    else if (self.kind==D.Z_FLAG) { anim = "FlagZombieAttack"; }
+    else if (self.kind==D.Z_POLE) { anim = "PoleVaultingZombieAttack"; }
+    else if (self.kind==D.Z_CONE) { anim = "ConeheadZombieAttack"; }
+    else if (self.kind==D.Z_BUCKET) { anim = "BucketheadZombieAttack"; }
+    else if (self.kind==D.Z_SCREENDOOR) { anim = "ScreenDoorZombieAttack"; }
+    else if (self.kind==D.Z_FOOTBALL) { anim = "FootballZombieAttack"; }
+    else if (self.kind==D.Z_NEWSPAPER) { anim = "NewspaperZombieNoPaperAttack"; }
+    else if (self.kind==D.Z_CONE_DUCKY) { anim = "DuckyTubeZombieAttack"; }
+    else if (self.kind==D.Z_BUCKET_DUCKY) { anim = "DuckyTubeZombieAttack"; }
     self.SetZombieAnim(folder,anim,5);
 }
 
     fn SetDieAnim() {
-    var folder = d.ZombieFolder(self.kind);
+    var folder = D.ZombieFolder(self.kind);
     var anim = "ZombieDie";
-    if (self.kind==d.Z_ZOMBONI) { anim = "ZomboniDie"; }
-    else if (self.kind==d.Z_DUCKY || self.kind==d.Z_CONE_DUCKY || self.kind==d.Z_BUCKET_DUCKY) {
+    if (self.kind==D.Z_ZOMBONI) { anim = "ZomboniDie"; }
+    else if (self.kind==D.Z_DUCKY || self.kind==D.Z_CONE_DUCKY || self.kind==D.Z_BUCKET_DUCKY) {
         folder = "DuckyTubeZombie";
         anim = "DuckyTubeZombieDie";
-    } else if (self.kind==d.Z_NEWSPAPER) { anim = "NewspaperZombieDie"; }
-    else if (self.kind==d.Z_FOOTBALL) { anim = "FootballZombieDie"; }
-    else if (self.kind==d.Z_POLE) { anim = "PoleVaultingZombieDie"; }
-    else if (self.kind==d.Z_SNORKEL) { anim = "SnorkelZombieDie"; }
+    } else if (self.kind==D.Z_NEWSPAPER) { anim = "NewspaperZombieDie"; }
+    else if (self.kind==D.Z_FOOTBALL) { anim = "FootballZombieDie"; }
+    else if (self.kind==D.Z_POLE) { anim = "PoleVaultingZombieDie"; }
+    else if (self.kind==D.Z_SNORKEL) { anim = "SnorkelZombieDie"; }
     self.SetZombieAnim(folder,anim,3);
 }
 
@@ -263,19 +263,19 @@ pub class State {
     const allowed = AllowedZombies(self.level);
     const minCost = MinZombieCost(allowed);
     const totalWeight = 100000;
-    const flags = d.LevelFlags(self.level);
+    const flags = D.LevelFlags(self.level);
     var wave: int64 = 1;
     while (wave <= flags*10) {
         var volume: int64 = (((wave*8)/10)/2)+1;
         if (wave%10 == 0) {
             volume = (volume*5)/2;
-            self.waves.Push(new WaveSpec {kind:d.Z_FLAG,row:-1});
+            self.waves.Push(new WaveSpec {kind:D.Z_FLAG,row:-1});
         }
         var z: int64 = 0;
-        while (z <= d.Z_SNORKEL) {
-            if (d.LevelInevitable(self.level,wave,z)) {
+        while (z <= D.Z_SNORKEL) {
+            if (D.LevelInevitable(self.level,wave,z)) {
                 self.waves.Push(new WaveSpec {kind:z,row:-1});
-                volume -= d.ZombieLevelCost(z);
+                volume -= D.ZombieLevelCost(z);
             }
             z += 1;
         }
@@ -289,14 +289,14 @@ pub class State {
             var i: int32 = 0;
             while (i < allowed.Len()) {
                 const candidate = allowed.Get(i);
-                acc += d.ZombieWeight(candidate);
+                acc += D.ZombieWeight(candidate);
                 if (roll < acc) { chosen = candidate; done = true; break; }
                 i += 1;
             }
             if (!done) { chosen = allowed.Get(allowed.Len()-1); }
-            if (d.ZombieLevelCost(chosen) <= volume) {
+            if (D.ZombieLevelCost(chosen) <= volume) {
                 self.waves.Push(new WaveSpec {kind:chosen,row:-1});
-                volume -= d.ZombieLevelCost(chosen);
+                volume -= D.ZombieLevelCost(chosen);
             }
         }
         wave += 1;
@@ -304,7 +304,7 @@ pub class State {
 }
 
     fn PlaceInitialGraves() {
-    const count = d.GraveCount(d.LevelGraveGrade(self.level));
+    const count = D.GraveCount(D.LevelGraveGrade(self.level));
     var placed: int64 = 0;
     var guard: int64 = 0;
     while (placed < count && guard < 200) {
@@ -316,12 +316,12 @@ pub class State {
             if (slot >= 0) {
                 const p = self.plants.Get(slot);
                 p.alive = true;
-                p.kind = d.GRAVE;
+                p.kind = D.GRAVE;
                 p.row = row;
                 p.col = col;
-                p.x = d.MapCellX(self.bg,col);
-                p.y = d.MapCellY(self.bg,row);
-                p.hp = d.PlantHp(d.GRAVE);
+                p.x = D.MapCellX(self.bg,col);
+                p.y = D.MapCellY(self.bg,row);
+                p.hp = D.PlantHp(D.GRAVE);
                 p.frame = (self.Rand()%4) as int32;
                 p.state = IDLE;
                 p.timer = 0;
@@ -408,35 +408,35 @@ pub class State {
 }
 
     pub fn CanPlant(row: int64,col: int64,kind: int64) -> bool {
-    if (self.result != 0 || row < 0 || row >= self.rows || col < 0 || col >= d.MapCols()) { return false; }
+    if (self.result != 0 || row < 0 || row >= self.rows || col < 0 || col >= D.MapCols()) { return false; }
     const card = self.CardIndex(kind);
-    if (card < 0 || self.cooldowns.Get(card) > 0 || self.sun < d.PlantCost(kind)) { return false; }
-    const plot = d.PlotType(self.bg,row);
+    if (card < 0 || self.cooldowns.Get(card) > 0 || self.sun < D.PlantCost(kind)) { return false; }
+    const plot = D.PlotType(self.bg,row);
     if (plot == 0) { return false; }
-    const grave = self.PlantAt(row,col,d.GRAVE);
-    if (grave >= 0) { return kind==d.GRAVEBUSTER; }
-    if (self.PlantAt(row,col,d.HOLE) >= 0 || self.PlantAt(row,col,d.ICEFROZENPLOT) >= 0) { return false; }
-    if (d.IsWaterPlant(kind)) {
+    const grave = self.PlantAt(row,col,D.GRAVE);
+    if (grave >= 0) { return kind==D.GRAVEBUSTER; }
+    if (self.PlantAt(row,col,D.HOLE) >= 0 || self.PlantAt(row,col,D.ICEFROZENPLOT) >= 0) { return false; }
+    if (D.IsWaterPlant(kind)) {
         if (plot != 2) { return false; }
         return self.CellPlantCount(row,col) == 0;
     }
-    if (kind==d.COFFEEBEAN) {
+    if (kind==D.COFFEEBEAN) {
         return self.HasSleeping(row,col);
     }
     if (plot == 2) {
-        return self.PlantAt(row,col,d.LILYPAD) >= 0 && self.CellPlantCount(row,col) <= 2 &&
-            self.PlantAt(row,col,d.PUMPKINHEAD) < 0 && kind != d.SPIKEWEED;
+        return self.PlantAt(row,col,D.LILYPAD) >= 0 && self.CellPlantCount(row,col) <= 2 &&
+            self.PlantAt(row,col,D.PUMPKINHEAD) < 0 && kind != D.SPIKEWEED;
     }
-    if (kind==d.LILYPAD) { return false; }
-    if (kind==d.PUMPKINHEAD) {
-        return self.PlantAt(row,col,d.PUMPKINHEAD) < 0;
+    if (kind==D.LILYPAD) { return false; }
+    if (kind==D.PUMPKINHEAD) {
+        return self.PlantAt(row,col,D.PUMPKINHEAD) < 0;
     }
     const n = self.CellPlantCount(row,col);
     if (n == 0) { return true; }
-    const pump = self.PlantAt(row,col,d.PUMPKINHEAD);
+    const pump = self.PlantAt(row,col,D.PUMPKINHEAD);
     if (pump >= 0 && n == 1) {
         // A pumpkin can shield another plant, and a plant can be added inside a pumpkin.
-        if (self.PlantAt(row,col,kind) < 0 && kind != d.PUMPKINHEAD) { return true; }
+        if (self.PlantAt(row,col,kind) < 0 && kind != D.PUMPKINHEAD) { return true; }
     }
     return false;
 }
@@ -445,23 +445,23 @@ pub class State {
     if (!self.CanPlant(row,col,kind)) { return false; }
     const slot = self.FreePlant();
     if (slot < 0) { return false; }
-    const sleeping = d.CanSleep(kind) && d.IsDaytime(self.bg);
-    const p = NewPlant(kind,row,col,d.MapCellX(self.bg,col),d.MapCellY(self.bg,row),sleeping);
+    const sleeping = D.CanSleep(kind) && D.IsDaytime(self.bg);
+    const p = NewPlant(kind,row,col,D.MapCellX(self.bg,col),D.MapCellY(self.bg,row),sleeping);
     self.plants.Set(slot,p);
-    self.sun -= d.PlantCost(kind);
+    self.sun -= D.PlantCost(kind);
     const card = self.CardIndex(kind);
-    self.cooldowns.Set(card,d.PlantCooldown(kind));
+    self.cooldowns.Set(card,D.PlantCooldown(kind));
     return true;
 }
 
     pub fn Shovel(row: int64,col: int64) -> bool {
-    if (self.result != 0 || row < 0 || row >= self.rows || col < 0 || col >= d.MapCols()) { return false; }
+    if (self.result != 0 || row < 0 || row >= self.rows || col < 0 || col >= D.MapCols()) { return false; }
     var choice: int32 = -1;
     var i: int32 = 0;
     while (i < self.plants.Len()) {
         const p = self.plants.Get(i);
-        if (p.alive && p.row==row && p.col==col && p.kind!=d.GRAVE && p.kind!=d.HOLE && p.kind!=d.ICEFROZENPLOT) {
-            if (p.kind!=d.LILYPAD || self.CellPlantCount(row,col)==1) { choice = i; }
+        if (p.alive && p.row==row && p.col==col && p.kind!=D.GRAVE && p.kind!=D.HOLE && p.kind!=D.ICEFROZENPLOT) {
+            if (p.kind!=D.LILYPAD || self.CellPlantCount(row,col)==1) { choice = i; }
         }
         i += 1;
     }
@@ -556,7 +556,7 @@ pub class State {
         z.animTimer = 5;
         z.interval = 5;
         if (boom) {
-            if (z.kind==d.Z_ZOMBONI) { z.SetZombieAnim("Zomboni","ZomboniBoomDie",5); }
+            if (z.kind==D.Z_ZOMBONI) { z.SetZombieAnim("Zomboni","ZomboniBoomDie",5); }
             else { z.SetZombieAnim("NormalZombie","BoomDie",5); }
         }
     }
@@ -578,7 +578,7 @@ pub class State {
     var i: int32 = 0;
     while (i < self.zombies.Len()) {
         const z = self.zombies.Get(i);
-        if (z.alive && z.state!=DIE && z.state!=BOOMDIE && z.kind!=d.Z_ZOMBONI) {
+        if (z.alive && z.state!=DIE && z.state!=BOOMDIE && z.kind!=D.Z_ZOMBONI) {
             z.freeze = 200 + (self.Rand()%100);
             z.state = FREEZE;
             z.frame = 0;
@@ -621,13 +621,13 @@ pub class State {
         }
         i += 1;
     }
-    if (d.IsDaytime(self.bg)) {
+    if (D.IsDaytime(self.bg)) {
         self.sunTimer -= 1;
         if (self.sunTimer <= 0) {
             const col = self.Rand()%9;
             const row = self.Rand()%self.rows;
-            const x = d.MapCellX(self.bg,col);
-            const y = d.MapCellY(self.bg,row);
+            const x = D.MapCellX(self.bg,col);
+            const y = D.MapCellY(self.bg,row);
             self.SpawnSun(x,-40,x,y-20,25);
             self.fallenSun += 1;
             var base = 212 + 5*self.fallenSun;
@@ -642,21 +642,21 @@ pub class State {
     if (slot < 0) { return; }
     var row = rowHint;
     if (row < 0) {
-        if (d.IsPoolBg(self.bg)) {
-            if (d.ZombieIsWater(kind)) { row = 2 + self.Rand()%2; }
+        if (D.IsPoolBg(self.bg)) {
+            if (D.ZombieIsWater(kind)) { row = 2 + self.Rand()%2; }
             else { const pick = self.Rand()%4; row = pick; if (pick >= 2) { row = pick+2; } }
-        } else if (self.bg==d.BG_SINGLE) { row = 2; }
-        else if (self.bg==d.BG_TRIPLE) { row = 1 + self.Rand()%3; }
+        } else if (self.bg==D.BG_SINGLE) { row = 2; }
+        else if (self.bg==D.BG_TRIPLE) { row = 1 + self.Rand()%3; }
         else { row = self.Rand()%5; }
     }
     var actual = kind;
-    if (d.IsPoolBg(self.bg) && (row==2 || row==3) && !d.ZombieIsWater(kind)) {
-        if (kind==d.Z_NORMAL) { actual = d.Z_DUCKY; }
-        else if (kind==d.Z_CONE) { actual = d.Z_CONE_DUCKY; }
-        else if (kind==d.Z_BUCKET) { actual = d.Z_BUCKET_DUCKY; }
-        else { actual = d.Z_DUCKY; }
+    if (D.IsPoolBg(self.bg) && (row==2 || row==3) && !D.ZombieIsWater(kind)) {
+        if (kind==D.Z_NORMAL) { actual = D.Z_DUCKY; }
+        else if (kind==D.Z_CONE) { actual = D.Z_CONE_DUCKY; }
+        else if (kind==D.Z_BUCKET) { actual = D.Z_BUCKET_DUCKY; }
+        else { actual = D.Z_DUCKY; }
     }
-    const y = d.MapCellY(self.bg,row);
+    const y = D.MapCellY(self.bg,row);
     const offset = (self.Rand()%41)-20;
     var waveShift: int64 = 0;
     if (self.waveNum%10==0) { waveShift = 40; }
@@ -664,14 +664,14 @@ pub class State {
     if (x > 0) { spawnX = x; }
     self.zombies.Set(slot,NewZombie(actual,row,spawnX,y));
     const z = self.zombies.Get(slot);
-    const walk = d.ZombieWalkAnim(actual);
+    const walk = D.ZombieWalkAnim(actual);
     var interval: int64 = 8;
-    if (actual==d.Z_SNORKEL) { interval = 4; }
-    z.SetZombieAnim(d.ZombieFolder(actual),walk,interval);
+    if (actual==D.Z_SNORKEL) { interval = 4; }
+    z.SetZombieAnim(D.ZombieFolder(actual),walk,interval);
 }
 
     fn StepWaves() {
-    const totalWaves = d.LevelFlags(self.level)*10;
+    const totalWaves = D.LevelFlags(self.level)*10;
     if (self.waveNum == 0) {
         if (self.tick >= 900) {
             self.waveNum = 1;
@@ -686,18 +686,18 @@ pub class State {
         if (!self.endBonus) {
             if (self.tick - self.waveTime >= 75) {
                 self.endBonus = true;
-                if (self.bg==d.BG_NIGHT) {
+                if (self.bg==D.BG_NIGHT) {
                     var i: int32 = 0;
                     while (i < self.plants.Len()) {
                         const p = self.plants.Get(i);
-                        if (p.alive && p.kind==d.GRAVE) {
-                            var kind = d.Z_NORMAL;
-                            if (self.Rand()%2 == 0) { kind = d.Z_CONE; }
+                        if (p.alive && p.kind==D.GRAVE) {
+                            var kind = D.Z_NORMAL;
+                            if (self.Rand()%2 == 0) { kind = D.Z_CONE; }
                             self.SpawnZombie(kind,p.row,p.x);
                         }
                         i += 1;
                     }
-                } else if (d.IsPoolBg(self.bg)) {
+                } else if (D.IsPoolBg(self.bg)) {
                     var n: int64 = 0;
                     while (n < 3) {
                         const kind = 9 + self.Rand()%3;
@@ -734,7 +734,7 @@ pub class State {
 }
 
     fn SpawnWave(wave: int64) {
-    const flags = d.LevelFlags(self.level);
+    const flags = D.LevelFlags(self.level);
     const totalWaves = flags*10;
     // Rebuild wave slice deterministically: walk wave lengths using the same
     // volume formula, then spawn the requested wave'self specs.
@@ -744,15 +744,15 @@ pub class State {
         var count: int64 = 0;
         if (w%10==0) { count += 1; }
         var z: int64 = 0;
-        while (z <= d.Z_SNORKEL) {
-            if (d.LevelInevitable(self.level,w,z)) { count += 1; }
+        while (z <= D.Z_SNORKEL) {
+            if (D.LevelInevitable(self.level,w,z)) { count += 1; }
             z += 1;
         }
         var volume: int64 = (((w*8)/10)/2)+1;
         if (w%10==0) { volume = (volume*5)/2; }
         z = 0;
-        while (z <= d.Z_SNORKEL) {
-            if (d.LevelInevitable(self.level,w,z)) { volume -= d.ZombieLevelCost(z); }
+        while (z <= D.Z_SNORKEL) {
+            if (D.LevelInevitable(self.level,w,z)) { volume -= D.ZombieLevelCost(z); }
             z += 1;
         }
         const allowed = AllowedZombies(self.level);
@@ -768,21 +768,21 @@ pub class State {
             var i: int32 = 0;
             while (i < allowed.Len()) {
                 const candidate = allowed.Get(i);
-                acc += d.ZombieWeight(candidate);
+                acc += D.ZombieWeight(candidate);
                 if (roll < acc) { chosen = candidate; done = true; break; }
                 i += 1;
             }
             if (!done) { chosen = allowed.Get(allowed.Len()-1); }
-            if (d.ZombieLevelCost(chosen) <= volume) {
+            if (D.ZombieLevelCost(chosen) <= volume) {
                 if (w==wave) { self.SpawnZombie(chosen,-1,0); self.waveZombies += 1; }
                 count += 1;
-                volume -= d.ZombieLevelCost(chosen);
+                volume -= D.ZombieLevelCost(chosen);
             }
         }
         if (w==wave) {
             var i: int32 = 0;
             while (i < count) {
-                if (w%10==0 && i==0) { self.SpawnZombie(d.Z_FLAG,-1,0); self.waveZombies += 1; }
+                if (w%10==0 && i==0) { self.SpawnZombie(D.Z_FLAG,-1,0); self.waveZombies += 1; }
                 i += 1;
             }
         }
@@ -796,7 +796,7 @@ pub class State {
     if (!p.alive || p.state==SLEEP) { return; }
     p.anim += 1;
     const kind = p.kind;
-    if (kind==d.SUNFLOWER) {
+    if (kind==D.SUNFLOWER) {
         p.timer -= 1;
         if (p.timer <= 0) {
             self.SpawnSun(p.x,p.y-60,p.x+35,p.y-10,25);
@@ -804,7 +804,7 @@ pub class State {
         }
         return;
     }
-    if (kind==d.SUNSHROOM) {
+    if (kind==D.SUNSHROOM) {
         if (p.extra==0 && p.anim >= 5000) { p.extra = 1; }
         p.timer -= 1;
         if (p.timer <= 0) {
@@ -815,7 +815,7 @@ pub class State {
         }
         return;
     }
-    if (kind==d.CHERRYBOMB) {
+    if (kind==D.CHERRYBOMB) {
         p.timer -= 1;
         if (p.timer <= 0 && p.state==CHARGE) {
             p.state = BOOM;
@@ -825,7 +825,7 @@ pub class State {
         } else if (p.timer <= 0) { self.KillPlant(i); }
         return;
     }
-    if (kind==d.JALAPENO) {
+    if (kind==D.JALAPENO) {
         p.timer -= 1;
         if (p.timer <= 0 && p.state==CHARGE) {
             p.state = BOOM;
@@ -843,13 +843,13 @@ pub class State {
             j = 0;
             while (j < self.plants.Len()) {
                 const q = self.plants.Get(j);
-                if (q.alive && q.row==p.row && q.kind==d.ICEFROZENPLOT) { q.alive = false; }
+                if (q.alive && q.row==p.row && q.kind==D.ICEFROZENPLOT) { q.alive = false; }
                 j += 1;
             }
         } else if (p.timer <= 0) { self.KillPlant(i); }
         return;
     }
-    if (kind==d.ICESHROOM) {
+    if (kind==D.ICESHROOM) {
         p.timer -= 1;
         if (p.timer <= 0 && p.state==CHARGE) {
             p.state = BOOM;
@@ -859,14 +859,14 @@ pub class State {
         } else if (p.timer <= 0) { self.KillPlant(i); }
         return;
     }
-    if (kind==d.DOOMSHROOM) {
+    if (kind==D.DOOMSHROOM) {
         p.timer -= 1;
         if (p.timer <= 0 && p.state==CHARGE) {
             p.state = BOOM;
             p.timer = 50;
             p.boomed = true;
             var yr: int64 = 2;
-            if (d.IsPoolBg(self.bg)) { yr = 3; }
+            if (D.IsPoolBg(self.bg)) { yr = 3; }
             self.BoomZombies(p.row,p.x,yr,250);
             var j: int32 = 0;
             while (j < self.plants.Len()) {
@@ -876,15 +876,15 @@ pub class State {
             }
             const hole = self.FreePlant();
             if (hole >= 0) {
-                self.plants.Set(hole,new Plant {alive:true,kind:d.HOLE,row:p.row,col:p.col,
-                    x:d.MapCellX(self.bg,p.col),y:d.MapCellY(self.bg,p.row),hp:d.PlantHp(d.HOLE),
+                self.plants.Set(hole,new Plant {alive:true,kind:D.HOLE,row:p.row,col:p.col,
+                    x:D.MapCellX(self.bg,p.col),y:D.MapCellY(self.bg,p.row),hp:D.PlantHp(D.HOLE),
                     timer:0,timer2:0,state:IDLE,anim:0,frame:0,extra:0,armed:false,
                     boomed:false,target:-1});
             }
         } else if (p.timer <= 0) { self.KillPlant(i); }
         return;
     }
-    if (kind==d.POTATOMINE) {
+    if (kind==D.POTATOMINE) {
         if (p.state==CHARGE) {
             p.timer -= 1;
             if (p.timer <= 0) { p.state = IDLE; p.armed = true; }
@@ -911,8 +911,8 @@ pub class State {
         }
         return;
     }
-    if (kind==d.CHERRYBOMB || kind==d.JALAPENO || kind==d.ICESHROOM || kind==d.DOOMSHROOM) { return; }
-    if (kind==d.COFFEEBEAN) {
+    if (kind==D.CHERRYBOMB || kind==D.JALAPENO || kind==D.ICESHROOM || kind==D.DOOMSHROOM) { return; }
+    if (kind==D.COFFEEBEAN) {
         p.timer -= 1;
         if (p.timer <= 0) {
             var j: int32 = 0;
@@ -920,7 +920,7 @@ pub class State {
                 const q = self.plants.Get(j);
                 if (q.alive && q.row==p.row && q.col==p.col && q.state==SLEEP) {
                     q.state = IDLE;
-                    if (q.kind==d.SUNFLOWER || q.kind==d.SUNSHROOM) { q.timer = 300; }
+                    if (q.kind==D.SUNFLOWER || q.kind==D.SUNSHROOM) { q.timer = 300; }
                 }
                 j += 1;
             }
@@ -928,16 +928,16 @@ pub class State {
         }
         return;
     }
-    if (kind==d.GRAVEBUSTER) {
+    if (kind==D.GRAVEBUSTER) {
         p.timer -= 1;
         if (p.timer <= 0) {
-            const grave = self.PlantAt(p.row,p.col,d.GRAVE);
+            const grave = self.PlantAt(p.row,p.col,D.GRAVE);
             if (grave >= 0) { self.KillPlant(grave); }
             self.KillPlant(i);
         }
         return;
     }
-    if (kind==d.SQUASH) {
+    if (kind==D.SQUASH) {
         if (p.state==IDLE) {
             const target = self.FindZombieNear(p.row,p.x+20,80);
             if (target >= 0) {
@@ -970,7 +970,7 @@ pub class State {
         }
         return;
     }
-    if (kind==d.CHOMPER) {
+    if (kind==D.CHOMPER) {
         if (p.state==DIGEST) {
             p.timer -= 1;
             if (p.timer <= 0) { p.state = IDLE; }
@@ -986,7 +986,7 @@ pub class State {
                     z.frame = 0;
                     z.animTimer = 3;
                     z.interval = 3;
-                    z.SetZombieAnim(d.ZombieFolder(z.kind),d.ZombieFolder(z.kind),8);
+                    z.SetZombieAnim(D.ZombieFolder(z.kind),D.ZombieFolder(z.kind),8);
                 }
                 p.target = -1;
             }
@@ -997,8 +997,8 @@ pub class State {
         while (j < self.zombies.Len()) {
             const z = self.zombies.Get(j);
             if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==p.row &&
-                !z.lostHead && !(z.kind==d.Z_SNORKEL && z.swimming) &&
-                !(z.kind==d.Z_POLE && !z.jumped) &&
+                !z.lostHead && !(z.kind==D.Z_SNORKEL && z.swimming) &&
+                !(z.kind==D.Z_POLE && !z.jumped) &&
                 z.ZombieCenter() >= p.x-20 && z.ZombieCenter() <= p.x+210) {
                 p.state = ATTACK;
                 p.timer = 60;
@@ -1009,7 +1009,7 @@ pub class State {
         }
         return;
     }
-    if (kind==d.TANGLEKLEP) {
+    if (kind==D.TANGLEKLEP) {
         if (p.state==ATTACK) {
             p.timer -= 1;
             if (p.timer <= 0) { self.KillPlant(i); }
@@ -1026,12 +1026,12 @@ pub class State {
                 z.frame = 0;
                 z.animTimer = 3;
                 z.interval = 3;
-                z.SetZombieAnim(d.ZombieFolder(z.kind),d.ZombieFolder(z.kind),8);
+                z.SetZombieAnim(D.ZombieFolder(z.kind),D.ZombieFolder(z.kind),8);
             }
         }
         return;
     }
-    if (kind==d.FUMESHROOM) {
+    if (kind==D.FUMESHROOM) {
         p.timer -= 1;
         if (p.timer <= 0 && self.HasZombieAhead(p.row,p.x,400)) {
             p.timer = 70;
@@ -1039,7 +1039,7 @@ pub class State {
             while (j < self.zombies.Len()) {
                 const z = self.zombies.Get(j);
                 if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==p.row &&
-                    !(z.kind==d.Z_SNORKEL && z.swimming) &&
+                    !(z.kind==D.Z_SNORKEL && z.swimming) &&
                     z.ZombieCenter() >= p.x && z.ZombieCenter() <= p.x+400) {
                     self.DamageZombie(j,20,ARMOR_RANGE,0,false);
                 }
@@ -1050,15 +1050,15 @@ pub class State {
         }
         return;
     }
-    if (kind==d.SCAREDYSHROOM) {
+    if (kind==D.SCAREDYSHROOM) {
         const near = self.FindZombieNear(p.row,p.x,120);
         if (near >= 0) { p.state = CRY; return; }
         p.state = IDLE;
     }
     // Shooting plants.
     var range: int64 = 900;
-    if (kind==d.PUFFSHROOM || kind==d.SEASHROOM) { range = 320; }
-    if (kind==d.FUMESHROOM) { range = 400; }
+    if (kind==D.PUFFSHROOM || kind==D.SEASHROOM) { range = 320; }
+    if (kind==D.FUMESHROOM) { range = 400; }
     const active = self.HasZombieAhead(p.row,p.x-10,range);
     if (!active) { p.state = IDLE; p.timer = 0; return; }
     if (p.state != ATTACK) {
@@ -1071,41 +1071,41 @@ pub class State {
     if (p.timer > 0) { return; }
     p.timer = 70;
     const bx = p.x + 20;
-    const by = d.MapCellY(self.bg,p.row)-58;
-    if (kind==d.PEASHOOTER || kind==d.REPEATERPEA || kind==d.THREEPEATER) {
-        if (kind==d.THREEPEATER) {
+    const by = D.MapCellY(self.bg,p.row)-58;
+    if (kind==D.PEASHOOTER || kind==D.REPEATERPEA || kind==D.THREEPEATER) {
+        if (kind==D.THREEPEATER) {
             var off: int64 = -1;
             while (off <= 1) {
                 const rr = p.row+off;
-                if (rr>=0 && rr<self.rows && d.PlotType(self.bg,rr)!=0) {
-                    self.FireBullet(B_PEA,bx,d.MapCellY(self.bg,rr)-58,rr,10,0,20,0);
+                if (rr>=0 && rr<self.rows && D.PlotType(self.bg,rr)!=0) {
+                    self.FireBullet(B_PEA,bx,D.MapCellY(self.bg,rr)-58,rr,10,0,20,0);
                 }
                 off += 1;
             }
         } else {
             self.FireBullet(B_PEA,bx,by,p.row,10,0,20,0);
-            if (kind==d.REPEATERPEA) { p.timer2 = 5; }
+            if (kind==D.REPEATERPEA) { p.timer2 = 5; }
         }
-    } else if (kind==d.SNOWPEA) {
+    } else if (kind==D.SNOWPEA) {
         self.FireBullet(B_ICE,bx,by,p.row,10,0,20,1);
-    } else if (kind==d.PUFFSHROOM || kind==d.SCAREDYSHROOM) {
+    } else if (kind==D.PUFFSHROOM || kind==D.SCAREDYSHROOM) {
         self.FireBullet(B_MUSHROOM,bx,by+18,p.row,10,0,20,0);
-    } else if (kind==d.SEASHROOM) {
+    } else if (kind==D.SEASHROOM) {
         self.FireBullet(B_SEASHROOM,bx,by+12,p.row,10,0,20,0);
-    } else if (kind==d.STARFRUIT) {
+    } else if (kind==D.STARFRUIT) {
         self.FireBullet(B_STAR,bx-25,by+20,p.row,-10,0,20,0);
         self.FireBullet(B_STAR,p.x-8,by+20,p.row,0,-10,20,0);
         self.FireBullet(B_STAR,p.x-8,by+25,p.row,0,10,20,0);
         self.FireBullet(B_STAR,bx,by+10,p.row,8,-6,20,0);
         self.FireBullet(B_STAR,bx,by+30,p.row,7,7,20,0);
     }
-    if (kind==d.REPEATERPEA && p.timer2 > 0 && p.timer2 <= 5) { }
+    if (kind==D.REPEATERPEA && p.timer2 > 0 && p.timer2 <= 5) { }
 }
 
     fn StepRepeaterSecond(i: int32) {
     const p = self.plants.Get(i);
-    if (p.alive && p.kind==d.REPEATERPEA && p.state==ATTACK && p.timer2==0 && p.timer > 60) {
-        self.FireBullet(B_PEA,p.x+20,d.MapCellY(self.bg,p.row)-58,p.row,10,0,20,0);
+    if (p.alive && p.kind==D.REPEATERPEA && p.state==ATTACK && p.timer2==0 && p.timer > 60) {
+        self.FireBullet(B_PEA,p.x+20,D.MapCellY(self.bg,p.row)-58,p.row,10,0,20,0);
         p.timer2 = -1;
     }
 }
@@ -1124,7 +1124,7 @@ pub class State {
         b.x += b.vx;
         b.y += b.vy;
         if (b.kind==B_STAR) {
-            const rr = d.CellRow(self.bg,b.y+20);
+            const rr = D.CellRow(self.bg,b.y+20);
             if (rr>=0 && rr<self.rows) { b.row = rr; }
         }
         if (b.x > 830 || b.x < -30 || b.y > 610 || b.y < -30) { b.alive = false; }
@@ -1133,7 +1133,7 @@ pub class State {
             var j: int32 = 0;
             while (j < self.plants.Len()) {
                 const p = self.plants.Get(j);
-                if (p.alive && p.kind==d.TORCHWOOD && p.row==b.row && p.col != b.passed &&
+                if (p.alive && p.kind==D.TORCHWOOD && p.row==b.row && p.col != b.passed &&
                     Abs((b.x+10)-p.x) <= 20) {
                     if (b.kind==B_PEA) { b.kind = B_FIRE; b.damage = 27; b.effect = 2; }
                     else { b.kind = B_PEA; b.damage = 20; b.effect = 0; }
@@ -1158,7 +1158,7 @@ pub class State {
         while (j < self.zombies.Len()) {
             const z = self.zombies.Get(j);
             if (z.alive && !z.hypno && z.state!=DIE && z.state!=BOOMDIE && z.row==b.row &&
-                !(z.kind==d.Z_SNORKEL && z.swimming) &&
+                !(z.kind==D.Z_SNORKEL && z.swimming) &&
                 b.x + 20 >= z.x && b.x <= z.x + z.ZombieWidth() && z.x < nearest) {
                 hit = j;
                 nearest = z.x;
@@ -1200,7 +1200,7 @@ pub class State {
             rightmost = p.x;
             best = i;
         }
-        if (p.alive && p.row==z.row && p.kind==d.PUMPKINHEAD &&
+        if (p.alive && p.row==z.row && p.kind==D.PUMPKINHEAD &&
             z.x <= p.x+38 && z.x+z.ZombieWidth() >= p.x-38) { pumpkin = i; }
         i += 1;
     }
@@ -1242,12 +1242,12 @@ pub class State {
         return;
     }
     if (z.slow > 0) { z.slow -= 1; }
-    const lostAt = d.ZombieLostHeadAt(z.kind);
+    const lostAt = D.ZombieLostHeadAt(z.kind);
     if (lostAt > 0 && !z.lostHead && z.hp <= lostAt && z.hp > 0) {
         z.lostHead = true;
         z.SetWalkAnim();
     }
-    if (z.kind==d.Z_NEWSPAPER && z.helmet2<=0 && !z.paperRip) {
+    if (z.kind==D.Z_NEWSPAPER && z.helmet2<=0 && !z.paperRip) {
         z.state = RIPPAPER;
         z.frame = 0;
         z.animTimer = 3;
@@ -1255,7 +1255,7 @@ pub class State {
         z.SetZombieAnim("NewspaperZombie","NewspaperZombieLostNewspaper",3);
         return;
     }
-    if (!z.paperRip && d.ZombieHelmet2Hp(z.kind)>0 && z.helmet2<=0) { z.paperRip = true; }
+    if (!z.paperRip && D.ZombieHelmet2Hp(z.kind)>0 && z.helmet2<=0) { z.paperRip = true; }
     if (z.hypno) {
         z.moveAcc += z.speed;
         if (z.moveAcc >= 3000) {
@@ -1299,27 +1299,27 @@ pub class State {
         return;
     }
     // Swimming state for water zombies in pool rows.
-    if (d.ZombieSwimFrames(z.kind) && d.IsPoolBg(self.bg)) {
+    if (D.ZombieSwimFrames(z.kind) && D.IsPoolBg(self.bg)) {
         const swimmingNow = z.x+40 > 42 && z.x+40 < 785;
         if (swimmingNow != z.swimming) {
             z.swimming = swimmingNow;
             z.SetWalkAnim();
         }
     }
-    if (z.kind==d.Z_ZOMBONI) {
-        const col = d.CellCol(self.bg,z.x+40);
+    if (z.kind==D.Z_ZOMBONI) {
+        const col = D.CellCol(self.bg,z.x+40);
         z.speed = 1500 - (10-col)*225;
         if (z.speed < 600) { z.speed = 600; }
     }
     const prey = self.FindPrey(z);
     // Pole vaulter jumps over the first plant unless it is a tall-nut.
-    if (z.kind==d.Z_POLE && !z.jumped && !z.jumping && prey >= 0) {
+    if (z.kind==D.Z_POLE && !z.jumped && !z.jumping && prey >= 0) {
         const target = self.plants.Get(prey);
         var blocked: bool = false;
         var j: int32 = 0;
         while (j < self.plants.Len()) {
             const q = self.plants.Get(j);
-            if (q.alive && q.row==z.row && q.col==target.col && q.kind==d.TALLNUT) { blocked = true; break; }
+            if (q.alive && q.row==z.row && q.col==target.col && q.kind==D.TALLNUT) { blocked = true; break; }
             j += 1;
         }
         if (blocked) {
@@ -1350,14 +1350,14 @@ pub class State {
             if (p.alive) {
                 p.hp -= 50;
                 if (p.hp <= 0) {
-                    if (p.kind==d.HYPNOSHROOM && p.state!=SLEEP) {
+                    if (p.kind==D.HYPNOSHROOM && p.state!=SLEEP) {
                         z.hypno = true;
                         z.state = WALK;
                         z.SetWalkAnim();
                     }
                     self.KillPlant(prey);
                 }
-                if (p.alive && p.kind==d.GARLIC && z.targetRow==z.row) {
+                if (p.alive && p.kind==D.GARLIC && z.targetRow==z.row) {
                     var next = z.row;
                     if (z.row==0) { next = 1; }
                     else if (z.row==self.rows-1) { next = z.row-1; }
@@ -1366,7 +1366,7 @@ pub class State {
                         if (self.Rand()%2==0) { dir = 1; }
                         next = z.row + dir;
                     }
-                    if (d.PlotType(self.bg,next)!=0) { z.targetRow = next; }
+                    if (D.PlotType(self.bg,next)!=0) { z.targetRow = next; }
                 }
             }
             if (z.state==ZATTACK) { z.SetAttackAnim(); }
@@ -1381,32 +1381,32 @@ pub class State {
     if (z.moveAcc >= divisor) {
         z.moveAcc -= divisor;
         z.x -= 1;
-        if (z.kind==d.Z_ZOMBONI) {
+        if (z.kind==D.Z_ZOMBONI) {
             var j: int32 = 0;
             while (j < self.plants.Len()) {
                 const p = self.plants.Get(j);
-                if (p.alive && p.row==z.row && p.kind!=d.SPIKEWEED && p.kind!=d.GRAVE &&
-                    p.kind!=d.HOLE && p.kind!=d.ICEFROZENPLOT &&
+                if (p.alive && p.row==z.row && p.kind!=D.SPIKEWEED && p.kind!=D.GRAVE &&
+                    p.kind!=D.HOLE && p.kind!=D.ICEFROZENPLOT &&
                     z.x <= p.x+30 && z.x+z.ZombieWidth() >= p.x-30) {
                     p.hp = 0;
                     self.KillPlant(j);
                 }
                 j += 1;
             }
-            const col = d.CellCol(self.bg,z.x+40);
-            if (col>=0 && col<9 && self.PlantAt(z.row,col,d.ICEFROZENPLOT)<0 &&
+            const col = D.CellCol(self.bg,z.x+40);
+            if (col>=0 && col<9 && self.PlantAt(z.row,col,D.ICEFROZENPLOT)<0 &&
                 self.CellPlantCount(z.row,col)==0) {
                 const slot = self.FreePlant();
                 if (slot >= 0) {
-                    self.plants.Set(slot,new Plant {alive:true,kind:d.ICEFROZENPLOT,row:z.row,col:col,
-                        x:d.MapCellX(self.bg,col),y:d.MapCellY(self.bg,z.row),hp:d.PlantHp(d.ICEFROZENPLOT),
+                    self.plants.Set(slot,new Plant {alive:true,kind:D.ICEFROZENPLOT,row:z.row,col:col,
+                        x:D.MapCellX(self.bg,col),y:D.MapCellY(self.bg,z.row),hp:D.PlantHp(D.ICEFROZENPLOT),
                         timer:1500,timer2:0,state:IDLE,anim:0,frame:0,extra:0,armed:false,
                         boomed:false,target:-1});
                 }
             }
         }
         if (z.targetRow != z.row) {
-            const goal = d.MapCellY(self.bg,z.targetRow);
+            const goal = D.MapCellY(self.bg,z.targetRow);
             if (z.y < goal) { z.y += 3; }
             else if (z.y > goal) { z.y -= 3; }
             if (Abs(z.y-goal) <= 3) { z.y = goal; z.row = z.targetRow; }
@@ -1427,7 +1427,7 @@ pub class State {
     while (i < self.plants.Len()) {
         const p = self.plants.Get(i);
         if (!p.alive) { i += 1; continue; }
-        if (p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT) {
+        if (p.kind==D.HOLE || p.kind==D.ICEFROZENPLOT) {
             p.timer -= 1;
             if (p.timer <= 0) { p.alive = false; }
         }
@@ -1474,7 +1474,7 @@ pub class State {
 
     fn CheckResult() {
     if (self.result != 0) { return; }
-    if (self.waveNum < d.LevelFlags(self.level)*10) { return; }
+    if (self.waveNum < D.LevelFlags(self.level)*10) { return; }
     var alive: int64 = 0;
     var i: int32 = 0;
     while (i < self.zombies.Len()) {
@@ -1572,27 +1572,27 @@ fn Abs(v: int64) -> int64 {
 
 
 fn NewPlant(kind: int64,row: int64,col: int64,x: int64,y: int64,sleeping: bool) -> Plant {
-    const hp = d.PlantHp(kind);
+    const hp = D.PlantHp(kind);
     var state: int64 = IDLE;
     var timer: int64 = 0;
     if (sleeping) { state = SLEEP; }
-    if (kind==d.SUNFLOWER || kind==d.SUNSHROOM) { timer = 300; }
-    if (kind==d.POTATOMINE) { state = CHARGE; timer = 750; }
-    if (kind==d.CHERRYBOMB) { state = CHARGE; timer = 35; }
-    if (kind==d.JALAPENO) { state = CHARGE; timer = 40; }
-    if (kind==d.ICESHROOM) { state = CHARGE; timer = 55; }
-    if (kind==d.DOOMSHROOM) { state = CHARGE; timer = 50; }
-    if (kind==d.COFFEEBEAN) { state = CHARGE; timer = 68; }
-    if (kind==d.GRAVEBUSTER) { state = CHARGE; timer = 215; }
+    if (kind==D.SUNFLOWER || kind==D.SUNSHROOM) { timer = 300; }
+    if (kind==D.POTATOMINE) { state = CHARGE; timer = 750; }
+    if (kind==D.CHERRYBOMB) { state = CHARGE; timer = 35; }
+    if (kind==D.JALAPENO) { state = CHARGE; timer = 40; }
+    if (kind==D.ICESHROOM) { state = CHARGE; timer = 55; }
+    if (kind==D.DOOMSHROOM) { state = CHARGE; timer = 50; }
+    if (kind==D.COFFEEBEAN) { state = CHARGE; timer = 68; }
+    if (kind==D.GRAVEBUSTER) { state = CHARGE; timer = 215; }
     return new Plant {alive:true,kind:kind,row:row,col:col,x:x,y:y,hp:hp,timer:timer,
         timer2:0,state:state,anim:0,frame:0,extra:0,armed:false,boomed:false,target:-1};
 }
 
 fn NewZombie(kind: int64,row: int64,x: int64,y: int64) -> Zombie {
     return new Zombie {alive:true,kind:kind,row:row,targetRow:row,x:x,y:y,
-        hp:d.ZombieBodyHp(kind),helmet:d.ZombieHelmetHp(kind),helmet2:d.ZombieHelmet2Hp(kind),
-        state:WALK,folder:d.ZombieFolder(kind),anim:"",frame:0,animTimer:0,interval:8,
-        speed:d.ZombieSpeed(kind),moveAcc:0,attackTimer:0,slow:0,freeze:0,lostHead:false,
+        hp:D.ZombieBodyHp(kind),helmet:D.ZombieHelmetHp(kind),helmet2:D.ZombieHelmet2Hp(kind),
+        state:WALK,folder:D.ZombieFolder(kind),anim:"",frame:0,animTimer:0,interval:8,
+        speed:D.ZombieSpeed(kind),moveAcc:0,attackTimer:0,slow:0,freeze:0,lostHead:false,
         hypno:false,swimming:false,jumping:false,jumped:false,jumpX:0,paperRip:false,
         boom:false,prey:-1};
 }
@@ -1600,8 +1600,8 @@ fn NewZombie(kind: int64,row: int64,x: int64,y: int64) -> Zombie {
 fn AllowedZombies(level: int64) -> List<int64> {
     const out: List<int64> = List.New();
     var z: int64 = 0;
-    while (z <= d.Z_SNORKEL) {
-        if (d.LevelAllows(level,z)) { out.Push(z); }
+    while (z <= D.Z_SNORKEL) {
+        if (D.LevelAllows(level,z)) { out.Push(z); }
         z += 1;
     }
     return out;
@@ -1611,7 +1611,7 @@ fn MinZombieCost(list: List<int64>) -> int64 {
     var best: int64 = 1000;
     var i: int32 = 0;
     while (i < list.Len()) {
-        const c = d.ZombieLevelCost(list.Get(i));
+        const c = D.ZombieLevelCost(list.Get(i));
         if (c < best) { best = c; }
         i += 1;
     }
@@ -1620,8 +1620,8 @@ fn MinZombieCost(list: List<int64>) -> int64 {
 
 
 pub fn New(level: int64,selected: List<int64>) -> State {
-    const bg = d.LevelBg(level);
-    const rows = d.MapRows(bg);
+    const bg = D.LevelBg(level);
+    const rows = D.MapRows(bg);
     const plants: List<Plant> = List.New();
     const zombies: List<Zombie> = List.New();
     const bullets: List<Bullet> = List.New();
@@ -1657,7 +1657,7 @@ pub fn New(level: int64,selected: List<int64>) -> State {
     }
     i = 0;
     while (i < rows) {
-        cars.Push(new Car {x:-45,y:d.MapCellY(bg,i)+20,row:i,active:false,dead:false});
+        cars.Push(new Car {x:-45,y:D.MapCellY(bg,i)+20,row:i,active:false,dead:false});
         i += 1;
     }
     const chosen: List<int64> = List.New();
@@ -1667,7 +1667,7 @@ pub fn New(level: int64,selected: List<int64>) -> State {
         chosen.Push(selected.Get(i as int32));
         i += 1;
     }
-    const s = new State {tick:0,sun:d.LevelInitSun(level),result:0,level:level,bg:bg,rows:rows,
+    const s = new State {tick:0,sun:D.LevelInitSun(level),result:0,level:level,bg:bg,rows:rows,
         rng:(level*1000003+42719)%2147483647,waveNum:0,waveTime:0,waveZombies:0,
         spawnCursor:0,hugeWave:-1000,fallenSun:0,sunTimer:0,endBonus:false,
         selected:chosen,cooldowns:cooldowns,plants:plants,zombies:zombies,

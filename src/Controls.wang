@@ -1,8 +1,8 @@
-import "Art.wang" as art;
-import "Data.wang" as d;
-import "Ink.wang" as ink;
-import "Letters.wang" as letters;
-import "World.wang" as w;
+import "Art.wang" as Art;
+import "Data.wang" as D;
+import "Ink.wang" as Ink;
+import "Letters.wang" as Letters;
+import "World.wang" as W;
 @Version("1")
 
 pub const SCENE_MENU: int64 = 0;
@@ -18,13 +18,13 @@ fn Hit(x: int64,y: int64,rx: int64,ry: int64,rw: int64,rh: int64) -> bool {
 }
 
 pub class Session {
-    store: art.Store;
-    canvas: ink.Canvas;
+    store: Art.Store;
+    canvas: Ink.Canvas;
     lang: string;
     scene: int64;
     mode: int64;
     level: int64;
-    state: w.State;
+    state: W.State;
     selected: List<int64>;
     volume: int64;
     hoverX: int64;
@@ -51,13 +51,13 @@ pub class Session {
         self.level = level;
         const fresh: List<int64> = List.New();
         self.selected = fresh;
-        self.state = w.New(level,self.selected);
+        self.state = W.New(level,self.selected);
         self.scene = SCENE_CHOOSE;
         self.ClearInteraction();
     }
 
     fn StartPlay() {
-        self.state = w.New(self.level,self.selected);
+        self.state = W.New(self.level,self.selected);
         self.scene = SCENE_PLAY;
         self.ClearInteraction();
     }
@@ -109,7 +109,7 @@ pub class Session {
                 idx = row*8 + col;
             }
         }
-        if (idx >= 0 && idx < d.PLAYABLE_CARDS && self.selected.Len() < 10) {
+        if (idx >= 0 && idx < D.PLAYABLE_CARDS && self.selected.Len() < 10) {
             var exists: bool = false;
             var j: int32 = 0;
             while (j < self.selected.Len()) {
@@ -143,7 +143,7 @@ pub class Session {
         const s = self.state;
         if (self.dragCard < 0 && y >= 8 && y <= 78 && x >= 77 && x < 77 + 51*s.selected.Len()) {
             const card = (x-77)/51;
-            const cost = d.PlantCost(s.selected.Get(card as int32));
+            const cost = D.PlantCost(s.selected.Get(card as int32));
             if (s.sun >= cost && s.cooldowns.Get(card as int32) == 0) {
                 self.dragCard = card;
                 self.dragShovel = false;
@@ -151,7 +151,7 @@ pub class Session {
             return;
         }
         if (self.dragShovel) {
-            if (Hit(x,y,0,87,596,513) && s.Shovel(d.CellRow(s.bg,y),d.CellCol(s.bg,x))) {
+            if (Hit(x,y,0,87,596,513) && s.Shovel(D.CellRow(s.bg,y),D.CellCol(s.bg,x))) {
                 self.dragShovel = false;
             }
             return;
@@ -159,7 +159,7 @@ pub class Session {
         if (self.dragCard >= 0) {
             if (y < 87 && x < 596) { self.dragCard = -1; return; }
             const kind = s.selected.Get(self.dragCard as int32);
-            if (s.Place(d.CellRow(s.bg,y),d.CellCol(s.bg,x),kind)) { self.dragCard = -1; }
+            if (s.Place(D.CellRow(s.bg,y),D.CellCol(s.bg,x),kind)) { self.dragCard = -1; }
             return;
         }
         if (Hit(x,y,608,1,85,75)) { self.dragShovel = true; }
@@ -178,7 +178,7 @@ pub class Session {
         if (self.scene==SCENE_PLAY) { self.PlayClick(x,y,right); return; }
         if (self.scene==SCENE_VICTORY) {
             if (Hit(x,y,70,555,111,26)) {
-                if (self.mode==0 && self.level < d.LevelCount()) { self.StartChoose(self.level+1); }
+                if (self.mode==0 && self.level < D.LevelCount()) { self.StartChoose(self.level+1); }
                 else { self.StartChoose(self.level); }
             } else if (Hit(x,y,620,555,111,26)) {
                 self.scene = SCENE_MENU;
@@ -228,7 +228,7 @@ pub class Session {
             self.state.Step(1);
             if (self.state.result == 1) {
                 self.trophies += 1;
-                if (self.mode == 0 && self.level >= d.LevelCount()) { self.scene = SCENE_AWARD; }
+                if (self.mode == 0 && self.level >= D.LevelCount()) { self.scene = SCENE_AWARD; }
                 else { self.scene = SCENE_VICTORY; }
                 self.ClearInteraction();
             } else if (self.state.result == 2) {
@@ -240,14 +240,14 @@ pub class Session {
 }
 
 pub fn New(lang: string) -> Session {
-    const store = art.New();
-    const canvas = ink.New();
+    const store = Art.New();
+    const canvas = Ink.New();
     const initial: List<int64> = List.New();
-    initial.Push(d.PEASHOOTER);
-    initial.Push(d.SUNFLOWER);
-    initial.Push(d.WALLNUT);
-    initial.Push(d.CHERRYBOMB);
-    const state = w.New(1,initial);
+    initial.Push(D.PEASHOOTER);
+    initial.Push(D.SUNFLOWER);
+    initial.Push(D.WALLNUT);
+    initial.Push(D.CHERRYBOMB);
+    const state = W.New(1,initial);
     const selected: List<int64> = List.New();
     return new Session {store:store,canvas:canvas,lang:lang,scene:SCENE_MENU,mode:0,
         level:1,state:state,selected:selected,volume:100,hoverX:-1,hoverY:-1,

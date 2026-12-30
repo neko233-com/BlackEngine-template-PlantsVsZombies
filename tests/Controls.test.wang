@@ -1,10 +1,10 @@
-import "../src/Controls.wang" as play;
-import "../src/Data.wang" as d;
-import "../src/World.wang" as w;
+import "../src/Controls.wang" as Play;
+import "../src/Data.wang" as D;
+import "../src/World.wang" as W;
 
 @Version("1")
 
-fn SelectTen(s: play.Session) {
+fn SelectTen(s: Play.Session) {
     var k: int64=0;
     while (k<10) {
         const row=k/8;
@@ -17,12 +17,12 @@ fn SelectTen(s: play.Session) {
 
 @Test
 fn MenuToChooseAndHelp() {
-    const s=play.New("zh-CN");
-    Assert(s.scene==play.SCENE_MENU);
+    const s=Play.New("zh-CN");
+    Assert(s.scene==Play.SCENE_MENU);
     s.Pointer(653,520,true,false);
-    Assert(s.scene==play.SCENE_HELP);
+    Assert(s.scene==Play.SCENE_HELP);
     s.Pointer(343,505,true,false);
-    Assert(s.scene==play.SCENE_MENU);
+    Assert(s.scene==Play.SCENE_MENU);
     s.Pointer(560,500,true,false);
     Assert(s.optionOpen);
     s.Pointer(300,470,true,false);
@@ -30,44 +30,44 @@ fn MenuToChooseAndHelp() {
     s.Pointer(400,100,true,false);
     var i: int64=0;
     while (i<165) { s.Tick(); i += 1; }
-    Assert(s.scene==play.SCENE_CHOOSE);
+    Assert(s.scene==Play.SCENE_CHOOSE);
 }
 
 @Test
 fn ChooseCardsAndStart() {
-    const s=play.New("en");
+    const s=Play.New("en");
     s.Pointer(400,100,true,false);
     var i: int64=0;
     while (i<165) { s.Tick(); i += 1; }
     SelectTen(s);
     s.Pointer(200,560,true,false);
-    Assert(s.scene==play.SCENE_PLAY);
+    Assert(s.scene==Play.SCENE_PLAY);
     Assert(s.state.selected.Len()==10);
     Assert(s.state.sun==150);
 }
 
 @Test
 fn PlayPointerAndPause() {
-    const s=play.New("en");
+    const s=Play.New("en");
     s.StartChoose(1);
     SelectTen(s);
     s.StartPlay();
     s.Pointer(100,30,true,false);
     Assert(s.dragCard==0);
     s.Pointer(75,330,true,false);
-    Assert(s.state.plants.Get(0).kind==d.PEASHOOTER);
+    Assert(s.state.plants.Get(0).kind==D.PEASHOOTER);
     Assert(s.state.sun==50);
     s.Pointer(151,30,true,false);
     Assert(s.dragCard==1);
     s.Pointer(155,330,true,false);
-    Assert(s.state.plants.Get(1).kind==d.SUNFLOWER);
+    Assert(s.state.plants.Get(1).kind==D.SUNFLOWER);
     s.state.sun = 500;
     s.Pointer(195,30,true,false);
     Assert(s.dragCard==2);
     s.Pointer(200,300,false,false);
     Assert(s.hoverX==200 && s.hoverY==300 && s.dragCard==2);
     s.Pointer(200,300,true,false);
-    Assert(s.state.plants.Get(2).kind==d.CHERRYBOMB);
+    Assert(s.state.plants.Get(2).kind==D.CHERRYBOMB);
     s.Pointer(720,15,true,false);
     Assert(s.pauseOpen);
     const hash=s.state.Hash();
@@ -81,14 +81,14 @@ fn PlayPointerAndPause() {
 
 @Test
 fn GameOverFreeze() {
-    const s=play.New("en");
+    const s=Play.New("en");
     s.StartChoose(1);
     SelectTen(s);
     s.StartPlay();
     s.state.Step(30000);
     Assert(s.state.result==2);
     s.Tick();
-    Assert(s.scene==play.SCENE_LOSE);
+    Assert(s.scene==Play.SCENE_LOSE);
     s.Pointer(100,540,true,false);
-    Assert(s.scene==play.SCENE_CHOOSE);
+    Assert(s.scene==Play.SCENE_CHOOSE);
 }

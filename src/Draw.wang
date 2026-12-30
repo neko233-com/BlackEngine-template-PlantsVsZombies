@@ -1,68 +1,68 @@
-import "Art.wang" as art;
-import "Controls.wang" as play;
-import "Data.wang" as d;
-import "Ink.wang" as ink;
-import "Locale.wang" as loc;
-import "World.wang" as w;
+import "Art.wang" as Art;
+import "Controls.wang" as Play;
+import "Data.wang" as D;
+import "Ink.wang" as Ink;
+import "Locale.wang" as Loc;
+import "World.wang" as W;
 @Version("1")
 
 fn IsNested(kind: int64) -> bool {
-    return !(kind==d.CHERRYBOMB || kind==d.COFFEEBEAN || kind==d.GRAVE ||
-        kind==d.GRAVEBUSTER || kind==d.ICEFROZENPLOT || kind==d.LILYPAD ||
-        kind==d.PEASHOOTER || kind==d.REPEATERPEA || kind==d.SNOWPEA ||
-        kind==d.STARFRUIT || kind==d.SUNFLOWER ||
-        kind==d.THREEPEATER || kind==d.TORCHWOOD);
+    return !(kind==D.CHERRYBOMB || kind==D.COFFEEBEAN || kind==D.GRAVE ||
+        kind==D.GRAVEBUSTER || kind==D.ICEFROZENPLOT || kind==D.LILYPAD ||
+        kind==D.PEASHOOTER || kind==D.REPEATERPEA || kind==D.SNOWPEA ||
+        kind==D.STARFRUIT || kind==D.SUNFLOWER ||
+        kind==D.THREEPEATER || kind==D.TORCHWOOD);
 }
 
-fn Button(s: play.Session,x: int64,y: int64,key: string,hover: bool) {
+fn Button(s: Play.Session,x: int64,y: int64,key: string,hover: bool) {
     const c=s.canvas;
     const st=s.store;
     st.Draw(c,st.ScreenPath("UniversalButton"),x,y,111,26,255);
-    c.TextCenter(x+55,y+5,loc.Text(s.lang,key),14,0x2C355C);
+    c.TextCenter(x+55,y+5,Loc.Text(s.lang,key),14,0x2C355C);
 }
 
-fn Modal(s: play.Session) {
+fn Modal(s: Play.Session) {
     const c=s.canvas;
     const st=s.store;
     st.Draw(c,st.ScreenPath("BigMenu"),150,0,528,550,255);
     var green=0x55C800;
     if (s.hoverX>=220 && s.hoverX<=596 && s.hoverY>=440 && s.hoverY<=536) { green=0x9DFE44; }
-    c.TextCenter(408,470,loc.Text(s.lang,"returnGame"),30,green);
+    c.TextCenter(408,470,Loc.Text(s.lang,"returnGame"),30,green);
     st.Draw(c,st.ScreenPath("VolumeButton"),450,250,39,41,255);
     st.Draw(c,st.ScreenPath("VolumeButton"),500,250,39,41,255);
     c.TextCenter(469,260,"+",24,green);
     c.TextCenter(519,260,"-",24,green);
-    c.TextCenter(375,255,loc.Text(s.lang,"volume")+" {s.volume}%",20,0x9B9BB0);
+    c.TextCenter(375,255,Loc.Text(s.lang,"volume")+" {s.volume}%",20,0x9B9BB0);
 }
 
-fn SunCounter(s: play.Session,value: int64) {
+fn SunCounter(s: Play.Session,value: int64) {
     const c=s.canvas;
     c.Fill(21,63,35,17,0xEAE9AB,255);
     c.TextCenter(38,64,"{value}",12,0x303C70);
 }
 
-fn Card(s: play.Session,kind: int64,x: int64,y: int64,alpha: int64,cost: int64) {
+fn Card(s: Play.Session,kind: int64,x: int64,y: int64,alpha: int64,cost: int64) {
     const st=s.store;
     const c=s.canvas;
-    st.Draw(c,st.CardPath(d.PlantName(kind)),x,y,50,70,alpha);
+    st.Draw(c,st.CardPath(D.PlantName(kind)),x,y,50,70,alpha);
     const digits="{cost}";
     s.canvas.TextRight(x+35,y+52,digits,10,0x000000);
 }
 
-fn Chooser(s: play.Session) {
+fn Chooser(s: Play.Session) {
     const c=s.canvas;
     const st=s.store;
     const s0=s.state;
-    st.DrawOpaqueCrop(c,st.BackgroundPath(d.BackgroundName(s0.bg)),220,0,0,0,800,600);
+    st.DrawOpaqueCrop(c,st.BackgroundPath(D.BackgroundName(s0.bg)),220,0,0,0,800,600);
     st.Draw(c,st.ScreenPath("ChooserBackground"),0,0,596,87,255);
     SunCounter(s,s0.sun);
     st.Draw(c,st.ScreenPath("PanelBackground"),0,87,465,513,255);
     if (s.lang != "zh-Hans") {
         c.Fill(120,92,230,24,0x8F4720,250);
-        c.TextCenter(235,95,loc.Text(s.lang,"chooserTitle"),15,0xFFD86B);
+        c.TextCenter(235,95,Loc.Text(s.lang,"chooserTitle"),15,0xFFD86B);
     }
     var i: int32 = 0;
-    while (i < d.PLAYABLE_CARDS) {
+    while (i < D.PLAYABLE_CARDS) {
         const kind=i as int64;
         const row=kind/8;
         const col=kind%8;
@@ -77,60 +77,60 @@ fn Chooser(s: play.Session) {
         }
         if (selected) { alpha = 120; }
         else {
-            if (d.IsWaterPlant(kind) && !d.IsPoolBg(s0.bg)) { alpha = 110; }
-            if (kind==d.GRAVEBUSTER && s0.bg != d.BG_NIGHT) { alpha = 110; }
-            if (d.CanSleep(kind) && d.IsDaytime(s0.bg) && kind != d.SEASHROOM) { alpha = 110; }
-            if (kind==d.COFFEEBEAN && !d.IsDaytime(s0.bg)) { alpha = 110; }
+            if (D.IsWaterPlant(kind) && !D.IsPoolBg(s0.bg)) { alpha = 110; }
+            if (kind==D.GRAVEBUSTER && s0.bg != D.BG_NIGHT) { alpha = 110; }
+            if (D.CanSleep(kind) && D.IsDaytime(s0.bg) && kind != D.SEASHROOM) { alpha = 110; }
+            if (kind==D.COFFEEBEAN && !D.IsDaytime(s0.bg)) { alpha = 110; }
         }
-        Card(s,kind,x,y,alpha,d.PlantCost(kind));
+        Card(s,kind,x,y,alpha,D.PlantCost(kind));
         i += 1;
     }
     i = 0;
     while (i < s.selected.Len()) {
         const kind=s.selected.Get(i);
-        Card(s,kind,77+(i as int64)*51,8,255,d.PlantCost(kind));
+        Card(s,kind,77+(i as int64)*51,8,255,D.PlantCost(kind));
         i += 1;
     }
     if (s.selected.Len() >= 10) {
         st.Draw(c,st.ScreenPath("StartButton"),155,547,154,37,255);
         if (s.lang != "zh-Hans") {
             c.Fill(158,550,148,31,0x9A4B20,250);
-            c.TextCenter(232,556,loc.Text(s.lang,"startBattle"),15,0xFFCE63);
+            c.TextCenter(232,556,Loc.Text(s.lang,"startBattle"),15,0xFFCE63);
         }
     }
     st.Draw(c,st.ScreenPath("LittleMenu"),690,0,119,34,255);
     if (s.lang != "zh-Hans") {
         c.Fill(692,2,115,28,0x37406A,250);
-        c.TextCenter(750,6,loc.Text(s.lang,"menu"),16,0x6CFF45);
+        c.TextCenter(750,6,Loc.Text(s.lang,"menu"),16,0x6CFF45);
     }
     if (s.pauseOpen) { Modal(s); }
 }
 
-fn DrawPlant(s: play.Session,p: w.Plant) {
+fn DrawPlant(s: Play.Session,p: W.Plant) {
     const st=s.store;
     const c=s.canvas;
-    const name=d.PlantName(p.kind);
+    const name=D.PlantName(p.kind);
     var prefix=name;
     var dir=if_nested_dir(p.kind,name,prefix);
     var frame: int64 = (p.anim/4 + p.frame) % 64;
     var alpha: int64 = 255;
-    if (p.state==w.SLEEP) {
+    if (p.state==W.SLEEP) {
         if (IsNested(p.kind)) { prefix = name+"Sleep"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.WALLNUT || p.kind==d.TALLNUT || p.kind==d.GARLIC || p.kind==d.PUMPKINHEAD) {
-        const maxHp=d.PlantHp(p.kind);
+    } else if (p.kind==D.WALLNUT || p.kind==D.TALLNUT || p.kind==D.GARLIC || p.kind==D.PUMPKINHEAD) {
+        const maxHp=D.PlantHp(p.kind);
         if (p.hp <= maxHp/3) { prefix=name+"_cracked2"; dir=st.PlantDir(name,prefix); }
         else if (p.hp <= maxHp*2/3) { prefix=name+"_cracked1"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.CHOMPER) {
-        if (p.state==w.ATTACK) { prefix="ChomperAttack"; dir=st.PlantDir(name,prefix); frame=(60-p.timer)/6; }
-        else if (p.state==w.DIGEST) { prefix="ChomperDigest"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.CHERRYBOMB) {
-        if (p.state==w.BOOM) {
+    } else if (p.kind==D.CHOMPER) {
+        if (p.state==W.ATTACK) { prefix="ChomperAttack"; dir=st.PlantDir(name,prefix); frame=(60-p.timer)/6; }
+        else if (p.state==W.DIGEST) { prefix="ChomperDigest"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.CHERRYBOMB) {
+        if (p.state==W.BOOM) {
             st.Draw(c,st.ScreenPath("Boom"),p.x-106,p.y-80,213,160,255);
             return;
         }
         frame=(35-p.timer)/5;
-    } else if (p.kind==d.JALAPENO) {
-        if (p.state==w.BOOM) {
+    } else if (p.kind==D.JALAPENO) {
+        if (p.state==W.BOOM) {
             prefix="JalapenoExplode"; dir=st.PlantDir(name,prefix);
             frame=(40-p.timer)/5;
             const fw=st.FrameWidth(st.PlantKey(name,prefix,prefix),dir,prefix,frame);
@@ -139,49 +139,49 @@ fn DrawPlant(s: play.Session,p: w.Plant) {
             return;
         }
         frame=(40-p.timer)/5;
-    } else if (p.kind==d.ICESHROOM) {
-        if (p.state==w.BOOM) {
+    } else if (p.kind==D.ICESHROOM) {
+        if (p.state==W.BOOM) {
             const key=st.PlantKey(name,"IceShroomSnow","IceShroomSnow");
             const d2=st.PlantDir(name,"IceShroomSnow");
             st.DrawFrame(c,key,d2,"IceShroomSnow",0,0,0,0,0,100,0,800,500,220);
             return;
         }
         frame=(55-p.timer)/5;
-    } else if (p.kind==d.DOOMSHROOM) {
-        if (p.state==w.BOOM) {
+    } else if (p.kind==D.DOOMSHROOM) {
+        if (p.state==W.BOOM) {
             prefix="DoomShroomBoom"; dir=st.PlantDir(name,prefix);
             frame=(50-p.timer)/5;
         }
-    } else if (p.kind==d.POTATOMINE) {
-        if (p.state==w.CHARGE) { prefix="PotatoMineInit"; dir=st.PlantDir(name,prefix); }
-        else if (p.state==w.BOOM) { prefix="PotatoMineExplode"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.SQUASH) {
-        if (p.state==w.CHARGE) { prefix="SquashAim"; dir=st.PlantDir(name,prefix); frame=0; }
-        else if (p.state==w.BOOM) { prefix="SquashAttack"; dir=st.PlantDir(name,prefix); frame=(60-p.timer)/15; }
-    } else if (p.kind==d.SUNSHROOM) {
-        if (p.state==w.SLEEP) { prefix="SunShroomSleep"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.POTATOMINE) {
+        if (p.state==W.CHARGE) { prefix="PotatoMineInit"; dir=st.PlantDir(name,prefix); }
+        else if (p.state==W.BOOM) { prefix="PotatoMineExplode"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.SQUASH) {
+        if (p.state==W.CHARGE) { prefix="SquashAim"; dir=st.PlantDir(name,prefix); frame=0; }
+        else if (p.state==W.BOOM) { prefix="SquashAttack"; dir=st.PlantDir(name,prefix); frame=(60-p.timer)/15; }
+    } else if (p.kind==D.SUNSHROOM) {
+        if (p.state==W.SLEEP) { prefix="SunShroomSleep"; dir=st.PlantDir(name,prefix); }
         else if (p.extra==1) { prefix="SunShroomBig"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.SCAREDYSHROOM) {
-        if (p.state==w.CRY) { prefix="ScaredyShroomCry"; dir=st.PlantDir(name,prefix); }
-        else if (p.state==w.SLEEP) { prefix="ScaredyShroomSleep"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.FUMESHROOM) {
-        if (p.state==w.SLEEP) { prefix="SunShroomSleep"; prefix="FumeShroomSleep"; dir=st.PlantDir(name,prefix); }
-        else if (p.state==w.ATTACK && p.timer<10) { prefix="FumeShroomAttack"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.PUFFSHROOM) {
-        if (p.state==w.SLEEP) { prefix="PuffShroomSleep"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.SEASHROOM) {
-        if (p.state==w.SLEEP) { prefix="SeaShroomSleep"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.HYPNOSHROOM) {
-        if (p.state==w.SLEEP) { prefix="HypnoShroomSleep"; dir=st.PlantDir(name,prefix); }
-    } else if (p.kind==d.TANGLEKLEP) {
-        if (p.state==w.ATTACK) { prefix="TangleKlepSplash"; dir=st.PlantDir(name,prefix); frame=(45-p.timer)/6; }
-    } else if (p.kind==d.COFFEEBEAN) {
+    } else if (p.kind==D.SCAREDYSHROOM) {
+        if (p.state==W.CRY) { prefix="ScaredyShroomCry"; dir=st.PlantDir(name,prefix); }
+        else if (p.state==W.SLEEP) { prefix="ScaredyShroomSleep"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.FUMESHROOM) {
+        if (p.state==W.SLEEP) { prefix="SunShroomSleep"; prefix="FumeShroomSleep"; dir=st.PlantDir(name,prefix); }
+        else if (p.state==W.ATTACK && p.timer<10) { prefix="FumeShroomAttack"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.PUFFSHROOM) {
+        if (p.state==W.SLEEP) { prefix="PuffShroomSleep"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.SEASHROOM) {
+        if (p.state==W.SLEEP) { prefix="SeaShroomSleep"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.HYPNOSHROOM) {
+        if (p.state==W.SLEEP) { prefix="HypnoShroomSleep"; dir=st.PlantDir(name,prefix); }
+    } else if (p.kind==D.TANGLEKLEP) {
+        if (p.state==W.ATTACK) { prefix="TangleKlepSplash"; dir=st.PlantDir(name,prefix); frame=(45-p.timer)/6; }
+    } else if (p.kind==D.COFFEEBEAN) {
         frame=(68-p.timer)/4;
-    } else if (p.kind==d.GRAVEBUSTER) {
+    } else if (p.kind==D.GRAVEBUSTER) {
         frame=(215-p.timer)/5;
-    } else if (p.kind==d.GRAVE) {
+    } else if (p.kind==D.GRAVE) {
         frame=p.frame;
-    } else if (p.kind==d.HOLE) {
+    } else if (p.kind==D.HOLE) {
         if (p.timer < 4500) { prefix="HoleShallow"; }
         else { prefix="Hole"; }
         dir=st.PlantDir("Hole",prefix);
@@ -192,9 +192,9 @@ fn DrawPlant(s: play.Session,p: w.Plant) {
     frame = frame % count;
     const fw=st.FrameWidth(key,dir,prefix,frame);
     const fh=st.FrameHeight(key,dir,prefix,frame);
-    if (p.kind==d.LILYPAD) {
+    if (p.kind==D.LILYPAD) {
         st.DrawFrame(c,key,dir,prefix,frame,0,0,0,0,p.x-fw/2,p.y-26,fw,26,alpha);
-    } else if (p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT || p.kind==d.GRAVE) {
+    } else if (p.kind==D.HOLE || p.kind==D.ICEFROZENPLOT || p.kind==D.GRAVE) {
         st.DrawFrame(c,key,dir,prefix,frame,0,0,0,0,p.x-fw/2,p.y-fh/2,fw,fh,alpha);
     } else {
         st.DrawFrame(c,key,dir,prefix,frame,0,0,0,0,p.x-fw/2,p.y-fh,fw,fh,alpha);
@@ -207,7 +207,7 @@ fn if_nested_dir(kind: int64,name: string,prefix: string) -> string {
     return "assets/art/Plants/"+name;
 }
 
-fn DrawZombie(s: play.Session,z: w.Zombie) {
+fn DrawZombie(s: Play.Session,z: W.Zombie) {
     const st=s.store;
     const c=s.canvas;
     const key=st.ZombieKey(z.folder,z.anim);
@@ -216,8 +216,8 @@ fn DrawZombie(s: play.Session,z: w.Zombie) {
     const frame=z.frame % count;
     const fw=st.FrameWidth(key,dir,z.anim,frame);
     const fh=st.FrameHeight(key,dir,z.anim,frame);
-    var sx=d.ZombieCropX(z.anim);
-    var sw=d.ZombieCropW(z.anim);
+    var sx=D.ZombieCropX(z.anim);
+    var sw=D.ZombieCropW(z.anim);
     if (sw==0) { sw=fw; }
     if (sx+sw>fw) { sw=fw-sx; }
     const dx=z.x;
@@ -227,25 +227,25 @@ fn DrawZombie(s: play.Session,z: w.Zombie) {
     } else {
         st.DrawFrame(c,key,dir,z.anim,frame,sx,0,sw,fh,dx,dy,sw,fh,255);
     }
-    if (z.state==w.FREEZE) {
+    if (z.state==W.FREEZE) {
         c.Fill(dx,dy,sw,fh,0x66CCFF,90);
         st.Draw(c,st.PlantDir("IceShroom","IceShroomTrap")+"/IceShroomTrap_0.png",dx,dy,sw,fh,150);
     }
 }
 
-fn DrawBullet(s: play.Session,b: w.Bullet) {
+fn DrawBullet(s: Play.Session,b: W.Bullet) {
     const st=s.store;
     const c=s.canvas;
     var anim="PeaNormal";
     var sx: int64=28;
     var sw: int64=28;
     var sh: int64=0;
-    if (b.kind==w.B_ICE) { anim="PeaIce"; sx=26; sw=30; }
-    else if (b.kind==w.B_FIRE) { anim="Fireball"; }
-    else if (b.kind==w.B_MUSHROOM) { anim="BulletMushRoom"; sx=0; sw=55; sh=21; }
-    else if (b.kind==w.B_SEASHROOM) { anim="BulletSeaShroom"; sx=0; sw=55; sh=21; }
-    else if (b.kind==w.B_STAR) { anim="StarBullet"; sx=0; sw=0; }
-    else if (b.kind==w.B_FUME) { anim="Fume"; sx=0; sw=0; }
+    if (b.kind==W.B_ICE) { anim="PeaIce"; sx=26; sw=30; }
+    else if (b.kind==W.B_FIRE) { anim="Fireball"; }
+    else if (b.kind==W.B_MUSHROOM) { anim="BulletMushRoom"; sx=0; sw=55; sh=21; }
+    else if (b.kind==W.B_SEASHROOM) { anim="BulletSeaShroom"; sx=0; sw=55; sh=21; }
+    else if (b.kind==W.B_STAR) { anim="StarBullet"; sx=0; sw=0; }
+    else if (b.kind==W.B_FUME) { anim="Fume"; sx=0; sw=0; }
     if (b.explosion>0) {
         anim = anim+"Explode";
         sx=0;
@@ -266,7 +266,7 @@ fn DrawBullet(s: play.Session,b: w.Bullet) {
     st.DrawFrame(c,key,dir,anim,frame,sx,0,width,height,b.x,b.y,width,height,255);
 }
 
-fn DrawSun(s: play.Session,u: w.Sun) {
+fn DrawSun(s: Play.Session,u: W.Sun) {
     const st=s.store;
     const dir=st.PlantDir("Sun","");
     const key=st.PlantKey("Sun","","Sun");
@@ -280,11 +280,11 @@ fn if_small(value: int64) -> int64 {
     return 70;
 }
 
-fn DrawPlay(s: play.Session) {
+fn DrawPlay(s: Play.Session) {
     const c=s.canvas;
     const st=s.store;
     const s0=s.state;
-    st.DrawOpaqueCrop(c,st.BackgroundPath(d.BackgroundName(s0.bg)),220,0,0,0,800,600);
+    st.DrawOpaqueCrop(c,st.BackgroundPath(D.BackgroundName(s0.bg)),220,0,0,0,800,600);
     var r: int64 = 0;
     while (r < s0.cars.Len()) {
         const car=s0.cars.Get(r as int32);
@@ -298,8 +298,8 @@ fn DrawPlay(s: play.Session) {
         while (i < s0.plants.Len()) {
             const p=s0.plants.Get(i);
             if (!p.alive) { i += 1; continue; }
-            const ground=(p.kind==d.HOLE || p.kind==d.ICEFROZENPLOT || p.kind==d.GRAVE ||
-                p.kind==d.LILYPAD || p.kind==d.PUMPKINHEAD);
+            const ground=(p.kind==D.HOLE || p.kind==D.ICEFROZENPLOT || p.kind==D.GRAVE ||
+                p.kind==D.LILYPAD || p.kind==D.PUMPKINHEAD);
             if ((layer==0 && ground) || (layer==1 && !ground)) { DrawPlant(s,p); }
             i += 1;
         }
@@ -329,11 +329,11 @@ fn DrawPlay(s: play.Session) {
     while (i < s0.selected.Len()) {
         const kind=s0.selected.Get(i);
         var alpha: int64=255;
-        if (s0.cooldowns.Get(i)>0 || s0.sun<d.PlantCost(kind) || s.dragCard==i) { alpha=140; }
-        Card(s,kind,77+(i as int64)*51,8,alpha,d.PlantCost(kind));
+        if (s0.cooldowns.Get(i)>0 || s0.sun<D.PlantCost(kind) || s.dragCard==i) { alpha=140; }
+        Card(s,kind,77+(i as int64)*51,8,alpha,D.PlantCost(kind));
         if (s0.cooldowns.Get(i)>0) {
             const cd=s0.cooldowns.Get(i);
-            const total=d.PlantCooldown(kind);
+            const total=D.PlantCooldown(kind);
             c.Fill(77+(i as int64)*51,8,50,70*cd/total,0x101010,120);
         }
         i += 1;
@@ -343,11 +343,11 @@ fn DrawPlay(s: play.Session) {
     st.Draw(c,st.ScreenPath("LittleMenu"),690,0,119,34,255);
     if (s.lang != "zh-Hans") {
         c.Fill(692,2,115,28,0x37406A,250);
-        c.TextCenter(750,6,loc.Text(s.lang,"menu"),16,0x6CFF45);
+        c.TextCenter(750,6,Loc.Text(s.lang,"menu"),16,0x6CFF45);
     }
     if (s.dragCard>=0) {
         const kind=s0.selected.Get(s.dragCard as int32);
-        const name=d.PlantName(kind);
+        const name=D.PlantName(kind);
         const prefix=name;
         const dir=if_nested_dir(kind,name,prefix);
         const key=st.PlantKey(name,prefix,prefix);
@@ -360,13 +360,13 @@ fn DrawPlay(s: play.Session) {
     }
     // Level progress bar.
     st.Draw(c,st.ScreenPath("LevelProgressBar"),600,574,158,26,255);
-    const totalWaves=d.LevelFlags(s0.level)*10;
+    const totalWaves=D.LevelFlags(s0.level)*10;
     const progress=(150*s0.waveNum)/totalWaves;
     const headX=745-progress;
     c.Fill(headX+3,580,progress+5,9,0x37C800,255);
     var fl: int64 = 0;
-    while (fl < d.LevelFlags(s0.level)) {
-        const fx=605+(150*fl)/d.LevelFlags(s0.level);
+    while (fl < D.LevelFlags(s0.level)) {
+        const fx=605+(150*fl)/D.LevelFlags(s0.level);
         var fy: int64=571;
         if (fx-7 >= headX) { fy=559; }
         st.Draw(c,st.ScreenPath("LevelProgressFlag"),fx,fy,20,18,255);
@@ -377,52 +377,52 @@ fn DrawPlay(s: play.Session) {
         st.Draw(c,st.ScreenPath("Approching"),140,250,492,80,255);
         if (s.lang != "zh-Hans") {
             c.Fill(150,260,470,60,0x551010,248);
-            c.TextCenter(385,275,loc.Text(s.lang,"hugeWave"),18,0xFF4B38);
+            c.TextCenter(385,275,Loc.Text(s.lang,"hugeWave"),18,0xFF4B38);
         }
     }
     if (s.pauseOpen) { Modal(s); }
 }
 
-fn EndScreen(s: play.Session) {
+fn EndScreen(s: Play.Session) {
     const c=s.canvas;
     const st=s.store;
-    if (s.scene==play.SCENE_VICTORY) {
+    if (s.scene==Play.SCENE_VICTORY) {
         st.Draw(c,st.ScreenPath("GameVictory"),12,26,776,547,255);
         if (s.lang != "zh-Hans") {
             c.Fill(250,65,300,60,0x5B1E88,250);
-            c.TextCenter(400,80,loc.Text(s.lang,"victory"),24,0xFFE169);
+            c.TextCenter(400,80,Loc.Text(s.lang,"victory"),24,0xFFE169);
         }
         Button(s,70,555,"nextLevel",false);
         Button(s,620,555,"mainMenu",false);
-    } else if (s.scene==play.SCENE_LOSE) {
+    } else if (s.scene==Play.SCENE_LOSE) {
         c.Clear(0x000000);
         st.Draw(c,st.ScreenPath("GameLose"),118,40,564,468,255);
         if (s.lang != "zh-Hans") {
             c.Fill(120,80,560,80,0x101810,250);
-            c.TextCenter(400,105,loc.Text(s.lang,"defeat"),22,0x9BFF38);
+            c.TextCenter(400,105,Loc.Text(s.lang,"defeat"),22,0x9BFF38);
         }
         Button(s,70,530,"restart",false);
         Button(s,620,530,"mainMenu",false);
-    } else if (s.scene==play.SCENE_AWARD) {
+    } else if (s.scene==Play.SCENE_AWARD) {
         st.Draw(c,st.ScreenPath("AwardScreen"),0,0,800,600,255);
         st.DrawCrop(c,st.ScreenPath("SunflowerTrophy"),157,0,157,269,348,108,110,188,255);
-        c.TextCenter(400,30,loc.Text(s.lang,"awardTitle"),28,0xE0A258);
-        c.TextCenter(400,315,loc.Text(s.lang,"awardGold"),20,0xE0A258);
-        c.TextCenter(400,370,loc.Text(s.lang,"awardAll"),14,0x303C70);
+        c.TextCenter(400,30,Loc.Text(s.lang,"awardTitle"),28,0xE0A258);
+        c.TextCenter(400,315,Loc.Text(s.lang,"awardGold"),20,0xE0A258);
+        c.TextCenter(400,370,Loc.Text(s.lang,"awardAll"),14,0x303C70);
         Button(s,343,520,"mainMenu",false);
     }
 }
 
-pub fn Draw(s: play.Session) {
-    if (s.scene==play.SCENE_MENU) { DrawMenu(s); }
-    else if (s.scene==play.SCENE_HELP) { DrawHelp(s); }
-    else if (s.scene==play.SCENE_CHOOSE) { Chooser(s); }
-    else if (s.scene==play.SCENE_PLAY) { DrawPlay(s); }
+pub fn Draw(s: Play.Session) {
+    if (s.scene==Play.SCENE_MENU) { DrawMenu(s); }
+    else if (s.scene==Play.SCENE_HELP) { DrawHelp(s); }
+    else if (s.scene==Play.SCENE_CHOOSE) { Chooser(s); }
+    else if (s.scene==Play.SCENE_PLAY) { DrawPlay(s); }
     else { EndScreen(s); }
     s.canvas.Present();
 }
 
-fn DrawMenu(s: play.Session) {
+fn DrawMenu(s: Play.Session) {
     const c=s.canvas;
     const st=s.store;
     st.DrawOpaqueCrop(c,st.ScreenPath("MainMenu"),80,0,0,0,800,600);
@@ -441,25 +441,25 @@ fn DrawMenu(s: play.Session) {
     }
     if (s.lang != "zh-Hans") {
         c.Fill(412,112,306,62,0x484A5C,250);
-        c.TextCenter(565,128,loc.Text(s.lang,"adventure"),24,0xFFFFFF);
+        c.TextCenter(565,128,Loc.Text(s.lang,"adventure"),24,0xFFFFFF);
         c.Fill(408,202,294,58,0x484A5C,250);
-        c.TextCenter(555,215,loc.Text(s.lang,"littleGame"),21,0xFFFFFF);
+        c.TextCenter(555,215,Loc.Text(s.lang,"littleGame"),21,0xFFFFFF);
         c.Fill(555,488,98,38,0x484A5C,250);
-        c.TextCenter(604,496,loc.Text(s.lang,"options"),14,0xFFFFFF);
+        c.TextCenter(604,496,Loc.Text(s.lang,"options"),14,0xFFFFFF);
         c.Fill(650,518,60,28,0x484A5C,250);
-        c.TextCenter(680,524,loc.Text(s.lang,"help"),14,0xFFFFFF);
+        c.TextCenter(680,524,Loc.Text(s.lang,"help"),14,0xFFFFFF);
         c.Fill(728,505,56,32,0x484A5C,250);
-        c.TextCenter(756,512,loc.Text(s.lang,"exit"),13,0xFFFFFF);
+        c.TextCenter(756,512,Loc.Text(s.lang,"exit"),13,0xFFFFFF);
     }
     if (s.optionOpen) { Modal(s); }
 }
 
-fn DrawHelp(s: play.Session) {
+fn DrawHelp(s: Play.Session) {
     const c=s.canvas;
     const st=s.store;
     c.Clear(0x000000);
     st.Draw(c,st.ScreenPath("HelpScreen"),93,20,613,399,255);
     c.Fill(20,425,760,70,0x202820,240);
-    c.TextCenter(400,435,loc.Text(s.lang,"howTo"),14,0xFFF0A0);
+    c.TextCenter(400,435,Loc.Text(s.lang,"howTo"),14,0xFFF0A0);
     Button(s,343,500,"mainMenu",false);
 }

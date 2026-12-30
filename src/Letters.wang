@@ -1,5 +1,5 @@
-import fs;
-import "Locale.wang" as loc;
+import FileSystem;
+import "Locale.wang" as Loc;
 @Version("1")
 
 fn Keys() -> string {
@@ -14,7 +14,7 @@ pub fn Alphabet() -> string {
     while (k < languages.Len()) {
         var j: int32 = 0;
         while (j < keys.Len()) {
-            const line = loc.Text(languages.Get(k),keys.Get(j)).Split("");
+            const line = Loc.Text(languages.Get(k),keys.Get(j)).Split("");
             var i: int32 = 0;
             while (i < line.Len()) {
                 const ch = line.Get(i);
@@ -54,8 +54,8 @@ pub class Font {
 }
 
 pub fn Load() -> Font {
-    const mask = fs.read_byte_buf("assets/type/Garden.mask");
-    const chars = fs.read_text("assets/type/Garden.txt").Split("");
+    const mask = FileSystem.read_byte_buf("assets/type/Garden.mask");
+    const chars = FileSystem.read_text("assets/type/Garden.txt").Split("");
     Assert(mask.Len() == chars.Len()*5185);
     const ids: Map<string,int32> = Map.New();
     var i: int32 = 0;

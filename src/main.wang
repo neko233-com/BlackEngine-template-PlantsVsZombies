@@ -1,16 +1,16 @@
 import "Logger.wang" as Logger;
-import "Draw.wang" as draw;
-import "Controls.wang" as play;
-import "Locale.wang" as loc;
-import "Data.wang" as d;
-import "World.wang" as w;
-import os;
-import fs;
-import png;
-import checksum;
+import "Draw.wang" as DrawModule;
+import "Controls.wang" as Play;
+import "Locale.wang" as Loc;
+import "Data.wang" as D;
+import "World.wang" as W;
+import OperatingSystem;
+import FileSystem;
+import Png;
+import Checksum;
 @Version("1")
 
-fn Collect(s: play.Session) {
+fn Collect(s: Play.Session) {
     const st=s.state;
     var i: int32 = 0;
     while (i < st.suns.Len()) {
@@ -20,31 +20,31 @@ fn Collect(s: play.Session) {
     }
 }
 
-fn Script(s: play.Session,target: int64) {
+fn Script(s: Play.Session,target: int64) {
     while (s.state.tick < target && s.state.result == 0) {
         Collect(s);
         const st=s.state;
         if (st.tick == 0) {
-            if (st.bg == d.BG_SINGLE) {
-                st.Place(2,0,d.SUNFLOWER);
-                st.Place(2,1,d.PEASHOOTER);
+            if (st.bg == D.BG_SINGLE) {
+                st.Place(2,0,D.SUNFLOWER);
+                st.Place(2,1,D.PEASHOOTER);
             } else {
-                st.Place(2,0,d.SUNFLOWER);
-                st.Place(2,1,d.PEASHOOTER);
-                st.Place(1,0,d.SUNFLOWER);
-                st.Place(3,1,d.PEASHOOTER);
+                st.Place(2,0,D.SUNFLOWER);
+                st.Place(2,1,D.PEASHOOTER);
+                st.Place(1,0,D.SUNFLOWER);
+                st.Place(3,1,D.PEASHOOTER);
             }
         }
-        if (st.tick == 450) { st.Place(2,2,d.PEASHOOTER); }
-        if (st.tick == 900) { st.Place(1,2,d.SNOWPEA); }
-        if (st.tick == 1350) { st.Place(3,2,d.PEASHOOTER); }
-        if (st.tick == 1800) { st.Place(2,3,d.WALLNUT); }
+        if (st.tick == 450) { st.Place(2,2,D.PEASHOOTER); }
+        if (st.tick == 900) { st.Place(1,2,D.SNOWPEA); }
+        if (st.tick == 1350) { st.Place(3,2,D.PEASHOOTER); }
+        if (st.tick == 1800) { st.Place(2,3,D.WALLNUT); }
         s.Tick();
     }
 }
 
-fn SaveShot(s: play.Session,path: string) {
-    draw.Draw(s);
+fn SaveShot(s: Play.Session,path: string) {
+    DrawModule.Draw(s);
     const hd=s.canvas.rgba;
     Assert(hd.Len()==800*600*4);
     var lit: int64=0;
@@ -55,24 +55,24 @@ fn SaveShot(s: play.Session,path: string) {
         i += 4;
     }
     Assert(lit > 200000);
-    const crc=checksum.crc32(hd);
-    draw.Draw(s);
-    Assert(checksum.crc32(hd)==crc);
+    const crc=Checksum.crc32(hd);
+    DrawModule.Draw(s);
+    Assert(Checksum.crc32(hd)==crc);
     const width=800 as int32;
     const height=600 as int32;
-    const max=png.encoded_len_rgba8(width,height);
-    const out=png.encode_rgba8(hd,0,width,height,width*4,max);
+    const max=Png.encoded_len_rgba8(width,height);
+    const out=Png.encode_rgba8(hd,0,width,height,width*4,max);
     Assert(out.ok);
-    fs.write_byte_buf(path,out.data);
-    const data=fs.read_byte_buf(path);
-    const read=png.decode_rgba8(data,0,data.Len(),max,hd.Len());
+    FileSystem.write_byte_buf(path,out.data);
+    const data=FileSystem.read_byte_buf(path);
+    const read=Png.decode_rgba8(data,0,data.Len(),max,hd.Len());
     Assert(read.ok && read.width==width && read.height==height);
-    Assert(checksum.crc32(hd)==checksum.crc32(read.data));
+    Assert(Checksum.crc32(hd)==Checksum.crc32(read.data));
     Logger.Info("shot {path} lit={lit} crc={crc}");
 }
 
 fn Proof(lang: string) {
-    const s=play.New(lang);
+    const s=Play.New(lang);
     SaveShot(s,"build/shots/01-Menu.png");
     s.Pointer(653,520,true,false);
     SaveShot(s,"build/shots/02-Help.png");
@@ -80,7 +80,7 @@ fn Proof(lang: string) {
     s.Pointer(400,100,true,false);
     var i: int64=0;
     while (i<165) { s.Tick(); i += 1; }
-    Assert(s.scene==play.SCENE_CHOOSE);
+    Assert(s.scene==Play.SCENE_CHOOSE);
     Logger.Info("choose entered");
     SaveShot(s,"build/shots/03-Choose.png");
     var k: int64=0;
@@ -93,20 +93,20 @@ fn Proof(lang: string) {
     Logger.Info("selected={s.selected.Len()}");
     s.Pointer(200,560,true,false);
     Logger.Info("after start scene={s.scene}");
-    Assert(s.scene==play.SCENE_PLAY);
+    Assert(s.scene==Play.SCENE_PLAY);
     Script(s,2200);
     SaveShot(s,"build/shots/04-Day.png");
     s.Pointer(740,15,true,false);
     SaveShot(s,"build/shots/05-Pause.png");
     s.Pointer(300,470,true,false);
-    const night=play.New(lang);
+    const night=Play.New(lang);
     night.StartChoose(8);
     var n: int32=0;
     while (n<10) { night.selected.Push(n as int64); n += 1; }
     night.StartPlay();
     Script(night,1200);
     SaveShot(night,"build/shots/06-Night.png");
-    const pool=play.New(lang);
+    const pool=Play.New(lang);
     pool.StartChoose(10);
     n = 0;
     while (n<10) { pool.selected.Push(n as int64); n += 1; }
@@ -117,14 +117,14 @@ fn Proof(lang: string) {
 
 fn Soak() {
     var level: int64=1;
-    while (level <= d.LevelCount()) {
-        const s=play.New("en");
+    while (level <= D.LevelCount()) {
+        const s=Play.New("en");
         s.StartChoose(level);
         var k: int64=0;
         while (k<10) { s.selected.Push(k); k += 1; }
         s.StartPlay();
         Script(s,3000);
-        draw.Draw(s);
+        DrawModule.Draw(s);
         const h=s.state.Hash();
         s.state.Step(10);
         if (s.state.result != 0) { Assert(s.state.Hash()==h); }
@@ -135,7 +135,7 @@ fn Soak() {
 
 fn main() {
     const args=Os.Args();
-    var tag=os.locale();
+    var tag=OperatingSystem.locale();
     if (args.Len()==1 && args.Get(0)=="--soak") { Soak(); return; }
     if (args.Len()==2) {
         Assert(args.Get(0)=="--lang");
@@ -143,7 +143,7 @@ fn main() {
     } else if (args.Len()>0) {
         Panic("Expected [--lang locale] or --soak");
     }
-    const lang=loc.Resolve(tag);
+    const lang=Loc.Resolve(tag);
     Logger.Info("UI {tag} -> {lang}");
     Proof(lang);
 }

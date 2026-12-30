@@ -1,6 +1,6 @@
-import fs;
-import "PngLoad.wang" as pngload;
-import "Ink.wang" as ink;
+import FileSystem;
+import "PngLoad.wang" as Pngload;
+import "Ink.wang" as Ink;
 @Version("1")
 
 pub class Sheet {
@@ -11,15 +11,15 @@ pub class Sheet {
 // lazy mutable globals, so every asset lookup receives this Store. Drawing is
 // done through Store methods so no borrowed picture ever escapes the cache.
 pub class Store {
-    pics: List<ink.Picture>;
+    pics: List<Ink.Picture>;
     picKeys: Map<string,int32>;
     sheets: List<Sheet>;
     sheetKeys: Map<string,int32>;
 
     fn Index(path: string) -> int32 {
         if (self.picKeys.Has(path)) { return self.picKeys.Get(path); }
-        const img=pngload.Load(path);
-        const pic=new ink.Picture {w:img.w,h:img.h,rgba:img.rgba};
+        const img=Pngload.Load(path);
+        const pic=new Ink.Picture {w:img.w,h:img.h,rgba:img.rgba};
         self.pics.Push(pic);
         const id=(self.pics.Len()-1) as int32;
         self.picKeys.Set(path,id);
@@ -32,7 +32,7 @@ pub class Store {
         var i: int64=0;
         while (true) {
             const path=dir+"/"+prefix+"_{i}.png";
-            if (!fs.exists(path)) { break; }
+            if (!FileSystem.exists(path)) { break; }
             frames.Push(self.Index(path) as int64);
             i+=1;
             if (i>256) { Panic("Too many frames: "+dir+"/"+prefix); }
@@ -51,17 +51,17 @@ pub class Store {
     pub fn ZombieKey(folder: string,anim: string) -> string { return "zombie:"+folder+":"+anim; }
     pub fn BulletKey(anim: string) -> string { return "bullet:"+anim; }
 
-    pub fn Draw(c: ink.Canvas,path: string,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
+    pub fn Draw(c: Ink.Canvas,path: string,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
         const pic=self.pics.Get(self.Index(path));
         c.BlitResize(pic,0,0,pic.w,pic.h,dx,dy,dw,dh,alpha);
     }
 
-    pub fn DrawOpaqueCrop(c: ink.Canvas,path: string,sx: int64,sy: int64,dx: int64,dy: int64,dw: int64,dh: int64) {
+    pub fn DrawOpaqueCrop(c: Ink.Canvas,path: string,sx: int64,sy: int64,dx: int64,dy: int64,dw: int64,dh: int64) {
         const pic=self.pics.Get(self.Index(path));
         c.BlitOpaqueCrop(pic,sx,sy,dx,dy,dw,dh);
     }
 
-    pub fn DrawCrop(c: ink.Canvas,path: string,sx: int64,sy: int64,sw: int64,sh: int64,
+    pub fn DrawCrop(c: Ink.Canvas,path: string,sx: int64,sy: int64,sw: int64,sh: int64,
                     dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
         const pic=self.pics.Get(self.Index(path));
         c.BlitResize(pic,sx,sy,sw,sh,dx,dy,dw,dh,alpha);
@@ -93,7 +93,7 @@ pub class Store {
         return self.pics.Get(frames.Get(idx as int32) as int32).h;
     }
 
-    pub fn DrawFrame(c: ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
+    pub fn DrawFrame(c: Ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
                      sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
         const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
         const frames=sheet.frames;
@@ -111,7 +111,7 @@ pub class Store {
         return sheet.frames.Len() as int64;
     }
 
-    pub fn DrawFrameFlip(c: ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
+    pub fn DrawFrameFlip(c: Ink.Canvas,key: string,dir: string,prefix: string,frame: int64,
                          sx: int64,sy: int64,sw: int64,sh: int64,dx: int64,dy: int64,dw: int64,dh: int64,alpha: int64) {
         const sheet=self.sheets.Get(self.SheetIndex(key,dir,prefix));
         const frames=sheet.frames;
@@ -131,7 +131,7 @@ pub class Store {
 }
 
 pub fn New() -> Store {
-    const pics: List<ink.Picture> = List.New();
+    const pics: List<Ink.Picture> = List.New();
     const picKeys: Map<string,int32> = Map.New();
     const sheets: List<Sheet> = List.New();
     const sheetKeys: Map<string,int32> = Map.New();

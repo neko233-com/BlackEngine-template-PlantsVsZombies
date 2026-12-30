@@ -1,5 +1,5 @@
-import binary;
-import "Letters.wang" as typeface;
+import Binary;
+import "Letters.wang" as Typeface;
 @Version("1")
 
 // The upstream pypvz target is 800x600. Keep an exact 1:1 framebuffer so
@@ -25,7 +25,7 @@ pub fn Mix(a: int64,b: int64,n: int64,d: int64) -> int64 {
 pub class Canvas {
     rgba: bytes;
     frame: bytes;
-    font: typeface.Font;
+    font: Typeface.Font;
 
     fn BlendAt(i: int32,r: int32,g: int32,b: int32,a: int32) {
         const keep = 255-a;
@@ -95,7 +95,7 @@ pub class Canvas {
         while (row<h) {
             const dst=((dy+row)*LogicalWidth+dx)*4;
             const src=((sy+row)*pic.w+sx)*4;
-            Assert(binary.copy(self.frame,dst as int32,pic.rgba,src as int32,(w*4) as int32));
+            Assert(Binary.copy(self.frame,dst as int32,pic.rgba,src as int32,(w*4) as int32));
             row+=1;
         }
     }
@@ -271,17 +271,17 @@ pub class Canvas {
     // Publish the logical painting to the display buffer. At 800x600 this is
     // a direct copy with no resampling, keeping pointer coordinates exact.
     pub fn Present() {
-        Assert(binary.copy(self.rgba,0,self.frame,0,self.rgba.Len()));
+        Assert(Binary.copy(self.rgba,0,self.frame,0,self.rgba.Len()));
     }
 }
 
 pub fn New() -> Canvas {
-    const font=typeface.Load();
+    const font=Typeface.Load();
     const frame=Bytes.New((Width*Height*4) as int32);
     const rgba=Bytes.New((Width*Height*4) as int32);
     return new Canvas {rgba:rgba,frame:frame,font:font};
 }
 
 pub fn Copy(dst: bytes,src: bytes) -> bool {
-    return binary.copy(dst,0,src,0,dst.Len());
+    return Binary.copy(dst,0,src,0,dst.Len());
 }

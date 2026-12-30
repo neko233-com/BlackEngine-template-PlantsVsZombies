@@ -1,7 +1,7 @@
-import binary;
-import checksum;
-import fs;
-import zlib;
+import Binary;
+import Checksum;
+import FileSystem;
+import Zlib;
 
 @Version("1")
 
@@ -115,12 +115,12 @@ fn Indexed(raw: bytes, width: int32, height: int32, stride: int32, levels: int32
 
 // Static non-interlaced PNG. Validate all chunk CRCs including metadata.
 pub fn Load(path: string) -> Bitmap {
-    const file = fs.read_byte_buf(path);
+    const file = FileSystem.read_byte_buf(path);
     const size = file.Len();
-    if (size < 65 || size > 33554432 || binary.read_be(file, 0, 4) != 0x89504e47 ||
-        binary.read_be(file, 4, 4) != 0x0d0a1a0a) { Panic("invalid PNG {path}"); }
-    const w = binary.read_be(file, 16, 4);
-    const h = binary.read_be(file, 20, 4);
+    if (size < 65 || size > 33554432 || Binary.read_be(file, 0, 4) != 0x89504e47 ||
+        Binary.read_be(file, 4, 4) != 0x0d0a1a0a) { Panic("invalid PNG {path}"); }
+    const w = Binary.read_be(file, 16, 4);
+    const h = Binary.read_be(file, 20, 4);
     if (w < 1 || h < 1 || w > 8192 || h > 8192 || w * h > 8388608) {
         Panic("PNG dimensions out of range {path}");
     }
@@ -140,7 +140,7 @@ pub fn Load(path: string) -> Bitmap {
     var alphas: int32 = 0;
     var key: int32 = -1;
     const stream = Bytes.New(size);
-    const crc = checksum.new_crc32();
+    const crc = Checksum.new_crc32();
     var cursor: int32 = 8;
     var count: int32 = 0;
     var started = false;
@@ -148,13 +148,13 @@ pub fn Load(path: string) -> Bitmap {
     var ended = false;
     while (cursor < size) {
         if (size - cursor < 12) { Panic("short PNG chunk {path}"); }
-        const length = binary.read_be(file, cursor, 4);
+        const length = Binary.read_be(file, cursor, 4);
         if (length > (size - cursor - 12) as int64) { Panic("bad PNG chunk length {path}"); }
         const n = length as int32;
         crc.reset();
         if (!crc.write_window(file, cursor + 4, n + 4) ||
-            crc.sum() != binary.read_be(file, cursor + 8 + n, 4)) { Panic("PNG CRC mismatch {path}"); }
-        const tag = binary.read_be(file, cursor + 4, 4);
+            crc.sum() != Binary.read_be(file, cursor + 8 + n, 4)) { Panic("PNG CRC mismatch {path}"); }
+        const tag = Binary.read_be(file, cursor + 4, 4);
         if (cursor == 8) {
             if (tag != 0x49484452 || n != 13) { Panic("missing IHDR {path}"); }
         } else if (tag == 0x504c5445) {
@@ -178,7 +178,7 @@ pub fn Load(path: string) -> Bitmap {
         } else if (tag == 0x49444154) {
             if (indexed && entries == 0) { Panic("missing PLTE {path}"); }
             started = true;
-            if (closed || !binary.copy(stream, count, file, cursor + 8, n)) { Panic("invalid IDAT {path}"); }
+            if (closed || !Binary.copy(stream, count, file, cursor + 8, n)) { Panic("invalid IDAT {path}"); }
             count += n;
         } else if (tag == 0x49454e44) {
             if (n != 0 || cursor + 12 != size) { Panic("invalid IEND {path}"); }
@@ -202,7 +202,7 @@ pub fn Load(path: string) -> Bitmap {
     // Permit geometric growth in zlib, then require the exact scanline count.
     var limit: int32 = 256;
     while (limit < expected) { limit *= 2; }
-    const data = zlib.decode_window(stream, 0, count, count, limit, 2000000000);
+    const data = Zlib.decode_window(stream, 0, count, count, limit, 2000000000);
     if (!data.ok || data.data.Len() != expected) { Panic("invalid IDAT {path} " + data.code); }
     if (indexed) {
         const rgba = Indexed(data.data,width,height,stride,levels,file,palette,entries,alpha,alphas);

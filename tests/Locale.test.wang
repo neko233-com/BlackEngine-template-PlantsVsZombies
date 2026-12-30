@@ -1,5 +1,5 @@
-import "../src/Locale.wang" as loc;
-import "../src/Letters.wang" as letters;
+import "../src/Locale.wang" as Loc;
+import "../src/Letters.wang" as Letters;
 
 @Version("1")
 
@@ -9,28 +9,28 @@ fn Keys() -> string {
 
 @Test
 fn SystemCultures() {
-    Assert(loc.Resolve("zh") == "zh-Hans");
-    Assert(loc.Resolve("zh-CN") == "zh-Hans");
-    Assert(loc.Resolve("zh-SG") == "zh-Hans");
-    Assert(loc.Resolve(" zh_hans ") == "zh-Hans");
-    Assert(loc.Resolve("zh-TW") == "zh-Hant");
-    Assert(loc.Resolve("ZH_hk") == "zh-Hant");
-    Assert(loc.Resolve("zh-MO") == "zh-Hant");
-    Assert(loc.Resolve("zh-Hant") == "zh-Hant");
-    Assert(loc.Resolve("zh-Hant-CN") == "zh-Hant");
-    Assert(loc.Resolve("zh-Hans-TW") == "zh-Hans");
+    Assert(Loc.Resolve("zh") == "zh-Hans");
+    Assert(Loc.Resolve("zh-CN") == "zh-Hans");
+    Assert(Loc.Resolve("zh-SG") == "zh-Hans");
+    Assert(Loc.Resolve(" zh_hans ") == "zh-Hans");
+    Assert(Loc.Resolve("zh-TW") == "zh-Hant");
+    Assert(Loc.Resolve("ZH_hk") == "zh-Hant");
+    Assert(Loc.Resolve("zh-MO") == "zh-Hant");
+    Assert(Loc.Resolve("zh-Hant") == "zh-Hant");
+    Assert(Loc.Resolve("zh-Hant-CN") == "zh-Hant");
+    Assert(Loc.Resolve("zh-Hans-TW") == "zh-Hans");
 }
 
 @Test
 fn Fallbacks() {
-    Assert(loc.Resolve("en-US") == "en");
-    Assert(loc.Resolve("es-ES") == "en");
-    Assert(loc.Resolve("zho") == "en");
-    Assert(loc.Resolve("") == "en");
-    Assert(loc.Text(loc.Resolve("zh-CN"),"title") == "植物大战僵尸");
-    Assert(loc.Text(loc.Resolve("zh-TW"),"title") == "植物大戰殭屍");
-    Assert(loc.Text(loc.Resolve("fr"),"title") == "Plants vs. Zombies");
-    Assert(loc.Text("en","missing") == "missing");
+    Assert(Loc.Resolve("en-US") == "en");
+    Assert(Loc.Resolve("es-ES") == "en");
+    Assert(Loc.Resolve("zho") == "en");
+    Assert(Loc.Resolve("") == "en");
+    Assert(Loc.Text(Loc.Resolve("zh-CN"),"title") == "植物大战僵尸");
+    Assert(Loc.Text(Loc.Resolve("zh-TW"),"title") == "植物大戰殭屍");
+    Assert(Loc.Text(Loc.Resolve("fr"),"title") == "Plants vs. Zombies");
+    Assert(Loc.Text("en","missing") == "missing");
 }
 
 @Test
@@ -40,9 +40,9 @@ fn TranslationCoverage() {
     var i: int32 = 0;
     while (i < keys.Len()) {
         const key=keys.Get(i);
-        const hans=loc.Text("zh-Hans",key);
-        const hant=loc.Text("zh-Hant",key);
-        const en=loc.Text("en",key);
+        const hans=Loc.Text("zh-Hans",key);
+        const hant=Loc.Text("zh-Hant",key);
+        const en=Loc.Text("en",key);
         Assert(hans != "" && hans != key);
         Assert(hant != "" && hant != key);
         Assert(en != "" && en != key);
@@ -52,8 +52,8 @@ fn TranslationCoverage() {
 
 @Test
 fn BakedGlyphsCoverAllText() {
-    const f=letters.Load();
-    const all=letters.Alphabet().Split("");
+    const f=Letters.Load();
+    const all=Letters.Alphabet().Split("");
     var i: int32 = 0;
     while (i < all.Len()) {
         const ch=all.Get(i);
