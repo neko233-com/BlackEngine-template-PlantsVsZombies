@@ -37,27 +37,80 @@ fn Expand(raw: bytes, width: int32, height: int32, channels: int32, key: int32) 
     var src: int32 = 0;
     var dst: int32 = 0;
     while (dst < pixels.Len()) {
-        const mode = raw[src] as int32;
+        var mode = raw[src] as int32;
         if (mode > 4) { Panic("invalid PNG row filter"); }
         src += 1;
         const start = dst;
-        while (dst < start + row) {
-            pixels[dst + 3] = 255;
+        const end = start + row;
+        // Exact unfiltered RGBA8 row: no alpha override or color key.
+        if (mode == 0 && channels == 4 && key < 0) {
+            if (!Binary.copy(pixels, dst, raw, src, row)) { Panic("invalid RGBA row copy"); }
+            src += row;
+            dst = end;
+            continue;
+        }
+        // Paeth with no previous row is exactly Sub. With no left pixel
+        // in a later row it is exactly Up. Interior pixels have all three
+        // neighbours, so there is no per-byte edge check or nested call.
+        if (mode == 4 && start == 0) { mode = 1; }
+        if (mode == 4) {
+            if (channels == 3) { pixels[dst + 3] = 255; }
+            var first: int32 = 0;
+            while (first < channels) {
+                const pos = dst + first;
+                pixels[pos] = ((raw[src] as int32) + (pixels[pos-row] as int32)) % 256;
+                src += 1; first += 1;
+            }
+            if (key >= 0 && (pixels[dst] as int32)*65536 + (pixels[dst+1] as int32)*256 +
+                (pixels[dst+2] as int32) == key) { pixels[dst+3] = 0; }
+            dst += 4;
+            while (dst < end) {
+                if (channels == 3) { pixels[dst+3] = 255; }
+                var channel: int32 = 0;
+                while (channel < channels) {
+                    const pos = dst+channel;
+                    const left = pixels[pos-4] as int32;
+                    const up = pixels[pos-row] as int32;
+                    const corner = pixels[pos-row-4] as int32;
+                    // Algebraically identical to abs(guess-left/up/corner)
+                    // in Predict, with the same left, then up, tie order.
+                    var pa=up-corner;
+                    if (pa < 0) { pa = -pa; }
+                    var pb=left-corner;
+                    if (pb < 0) { pb = -pb; }
+                    var pc=left+up-corner-corner;
+                    if (pc < 0) { pc = -pc; }
+                    var prediction=corner;
+                    if (pa <= pb && pa <= pc) { prediction = left; }
+                    else if (pb <= pc) { prediction = up; }
+                    pixels[pos] = ((raw[src] as int32)+prediction)%256;
+                    src += 1; channel += 1;
+                }
+                if (key >= 0 && (pixels[dst] as int32)*65536 + (pixels[dst+1] as int32)*256 +
+                    (pixels[dst+2] as int32) == key) { pixels[dst+3] = 0; }
+                dst += 4;
+            }
+            continue;
+        }
+        while (dst < end) {
+            if (channels == 3) { pixels[dst+3] = 255; }
             var channel: int32 = 0;
             while (channel < channels) {
-                const pos = dst + channel;
-                var left: int32 = 0;
-                var up: int32 = 0;
-                var corner: int32 = 0;
-                if (dst > start) { left = pixels[pos - 4] as int32; }
-                if (start > 0) {
-                    up = pixels[pos - row] as int32;
-                    if (dst > start) { corner = pixels[pos - row - 4] as int32; }
+                const pos = dst+channel;
+                var prediction: int32 = 0;
+                if (mode == 1) {
+                    if (dst > start) { prediction = pixels[pos-4] as int32; }
+                } else if (mode == 2) {
+                    if (start > 0) { prediction = pixels[pos-row] as int32; }
+                } else if (mode == 3) {
+                    var left: int32 = 0;
+                    var up: int32 = 0;
+                    if (dst > start) { left = pixels[pos-4] as int32; }
+                    if (start > 0) { up = pixels[pos-row] as int32; }
+                    prediction = (left+up)/2;
                 }
-                const residual = raw[src] as int32;
-                pixels[pos] = (residual + Predict(mode, left, up, corner)) % 256;
-                src += 1;
-                channel += 1;
+                pixels[pos] = ((raw[src] as int32)+prediction)%256;
+                src += 1; channel += 1;
             }
             if (key >= 0 && (pixels[dst] as int32)*65536 + (pixels[dst+1] as int32)*256 +
                 (pixels[dst+2] as int32) == key) { pixels[dst+3] = 0; }

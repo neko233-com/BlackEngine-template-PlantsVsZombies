@@ -1,0 +1,11 @@
+import "../src/PngLoad.wang" as PngLoad;
+@Version("1")
+@Test
+fn AllFiltersAndAlphaPreserveBytes(){
+    const rgba=PngLoad.Load("tests/fixtures/FilterRgba.png");
+    AssertEq(rgba.w,4);AssertEq(rgba.h,6);AssertEq(rgba.rgba.Len(),96);
+    AssertEq(Crypto.Sha256Hex(Crypto.HexEncode(rgba.rgba)),"117d5879ecade549ba1ab307743380a0de8b009bc78060ff2ccafc933771d527");
+    const rgb=PngLoad.Load("tests/fixtures/FilterRgbKey.png");
+    AssertEq(rgb.w,4);AssertEq(rgb.h,6);AssertEq(rgb.rgba.Len(),96);
+    AssertEq(Crypto.Sha256Hex(Crypto.HexEncode(rgb.rgba)),"5aa3620deedade92cf6a39e84e039aabe49320b19e5dae7ecccb3b323d1ffa7b");
+}
